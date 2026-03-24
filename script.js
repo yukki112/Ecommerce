@@ -61,10 +61,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const barangaySelect = document.getElementById('barangay');
     const zipCodeInput = document.getElementById('zipCode');
     
-    let regionData = [];
-    let provinceData = [];
-    let cityData = [];
-    
     // Hidden inputs for storing codes and names
     function addHiddenInput(name, value) {
         let input = document.querySelector(`input[name="${name}"]`);
@@ -82,7 +78,6 @@ document.addEventListener('DOMContentLoaded', () => {
         fetch('api/get_addresses.php?action=get_regions')
             .then(res => res.json())
             .then(data => {
-                regionData = data;
                 regionSelect.innerHTML = '<option value="">Select Region</option>';
                 data.forEach(region => {
                     const option = document.createElement('option');
@@ -111,7 +106,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 fetch(`api/get_addresses.php?action=get_provinces&region_code=${regionCode}`)
                     .then(res => res.json())
                     .then(data => {
-                        provinceData = data;
                         provinceSelect.innerHTML = '<option value="">Select Province</option>';
                         data.forEach(province => {
                             const option = document.createElement('option');
@@ -122,7 +116,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         });
                         citySelect.disabled = true;
                         barangaySelect.disabled = true;
-                        zipCodeInput.value = '';
+                        citySelect.innerHTML = '<option value="">Select City</option>';
+                        barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
                     });
             } else {
                 provinceSelect.disabled = true;
@@ -131,7 +126,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 provinceSelect.innerHTML = '<option value="">Select Province</option>';
                 citySelect.innerHTML = '<option value="">Select City</option>';
                 barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
-                zipCodeInput.value = '';
             }
         });
     }
@@ -151,7 +145,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 fetch(`api/get_addresses.php?action=get_cities&province_code=${provinceCode}`)
                     .then(res => res.json())
                     .then(data => {
-                        cityData = data;
                         citySelect.innerHTML = '<option value="">Select City/Municipality</option>';
                         data.forEach(city => {
                             const option = document.createElement('option');
@@ -162,14 +155,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         });
                         barangaySelect.disabled = true;
                         barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
-                        zipCodeInput.value = '';
                     });
             } else {
                 citySelect.disabled = true;
                 barangaySelect.disabled = true;
                 citySelect.innerHTML = '<option value="">Select City</option>';
                 barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
-                zipCodeInput.value = '';
             }
         });
     }
@@ -186,26 +177,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 barangaySelect.disabled = false;
                 barangaySelect.innerHTML = '<option value="">Loading...</option>';
                 
-                Promise.all([
-                    fetch(`api/get_addresses.php?action=get_barangays&city_code=${cityCode}`).then(res => res.json()),
-                    fetch(`api/get_addresses.php?action=get_zipcode&city_code=${cityCode}`).then(res => res.json())
-                ]).then(([barangays, zipData]) => {
-                    barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
-                    barangays.forEach(barangay => {
-                        const option = document.createElement('option');
-                        option.value = barangay;
-                        option.textContent = barangay;
-                        barangaySelect.appendChild(option);
+                fetch(`api/get_addresses.php?action=get_barangays&city_code=${cityCode}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
+                        data.forEach(barangay => {
+                            const option = document.createElement('option');
+                            option.value = barangay;
+                            option.textContent = barangay;
+                            barangaySelect.appendChild(option);
+                        });
                     });
-                    if (zipData.zip_code) {
-                        zipCodeInput.value = zipData.zip_code;
-                        addHiddenInput('zip_code', zipData.zip_code);
-                    }
-                });
             } else {
                 barangaySelect.disabled = true;
                 barangaySelect.innerHTML = '<option value="">Select Barangay</option>';
-                zipCodeInput.value = '';
             }
         });
     }
@@ -214,6 +199,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (barangaySelect) {
         barangaySelect.addEventListener('change', function() {
             addHiddenInput('barangay', this.value);
+        });
+    }
+    
+    // Zip code validation
+    if (zipCodeInput) {
+        zipCodeInput.addEventListener('input', function() {
+            this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);
+            if (this.value.length === 4) {
+                addHiddenInput('zip_code', this.value);
+            }
         });
     }
     
@@ -305,11 +300,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const province = document.getElementById('province')?.value;
         const city = document.getElementById('city')?.value;
         const barangay = document.getElementById('barangay')?.value;
+        const zipCode = document.getElementById('zipCode')?.value.trim();
         
         if (!region) { showToast('Please select a region', 'error'); return false; }
         if (!province) { showToast('Please select a province', 'error'); return false; }
         if (!city) { showToast('Please select a city/municipality', 'error'); return false; }
         if (!barangay) { showToast('Please select a barangay', 'error'); return false; }
+        if (!zipCode) { showToast('Please enter your zip code', 'error'); return false; }
+        if (!/^\d{4}$/.test(zipCode)) { showToast('Zip code must be 4 digits', 'error'); return false; }
         
         return true;
     }
@@ -390,3 +388,205 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+
+// Add this to your script.js after the existing code
+
+// ========== ENHANCED PAYMENT METHOD HANDLING ==========
+const paymentCheckboxes = document.querySelectorAll('.payment-checkbox');
+const accountDetailsContainer = document.getElementById('accountDetailsContainer');
+const gcashDetails = document.getElementById('gcashDetails');
+const mayaDetails = document.getElementById('mayaDetails');
+const creditCardDetails = document.getElementById('creditCardDetails');
+
+function updatePaymentDetails() {
+    const selectedMethods = Array.from(paymentCheckboxes)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+    
+    // Show/hide account details container if any non-COD method is selected
+    const hasNonCOD = selectedMethods.some(m => m !== 'cod');
+    accountDetailsContainer.style.display = hasNonCOD ? 'block' : 'none';
+    
+    // Show/hide specific detail forms
+    gcashDetails.style.display = selectedMethods.includes('gcash') ? 'block' : 'none';
+    mayaDetails.style.display = selectedMethods.includes('maya') ? 'block' : 'none';
+    creditCardDetails.style.display = selectedMethods.includes('credit_card') ? 'block' : 'none';
+    
+    // Update required attributes
+    document.getElementById('gcashNumber').required = selectedMethods.includes('gcash');
+    document.getElementById('mayaNumber').required = selectedMethods.includes('maya');
+    document.getElementById('cardNumber').required = selectedMethods.includes('credit_card');
+    document.getElementById('cardExpiry').required = selectedMethods.includes('credit_card');
+    document.getElementById('cardCvv').required = selectedMethods.includes('credit_card');
+    document.getElementById('cardName').required = selectedMethods.includes('credit_card');
+    
+    // Update card styling
+    paymentCheckboxes.forEach(cb => {
+        const card = cb.closest('.payment-option-card');
+        if (cb.checked) {
+            card.classList.add('selected');
+        } else {
+            card.classList.remove('selected');
+        }
+    });
+}
+
+// Add event listeners to checkboxes
+paymentCheckboxes.forEach(checkbox => {
+    checkbox.addEventListener('change', updatePaymentDetails);
+});
+
+// Credit Card Input Formatting
+const cardNumberInput = document.getElementById('cardNumber');
+const cardExpiryInput = document.getElementById('cardExpiry');
+const cardCvvInput = document.getElementById('cardCvv');
+
+if (cardNumberInput) {
+    cardNumberInput.addEventListener('input', function(e) {
+        let value = this.value.replace(/\D/g, '');
+        if (value.length > 16) value = value.slice(0, 16);
+        
+        // Add spaces every 4 digits
+        let formatted = '';
+        for (let i = 0; i < value.length; i++) {
+            if (i > 0 && i % 4 === 0) formatted += ' ';
+            formatted += value[i];
+        }
+        this.value = formatted;
+    });
+}
+
+if (cardExpiryInput) {
+    cardExpiryInput.addEventListener('input', function(e) {
+        let value = this.value.replace(/\D/g, '');
+        if (value.length > 4) value = value.slice(0, 4);
+        
+        if (value.length >= 2) {
+            let month = value.slice(0, 2);
+            if (parseInt(month) > 12) month = '12';
+            if (value.length === 2) {
+                this.value = month + '/';
+            } else if (value.length === 3) {
+                this.value = month + '/' + value.slice(2);
+            } else if (value.length === 4) {
+                this.value = month + '/' + value.slice(2);
+            }
+        } else {
+            this.value = value;
+        }
+    });
+}
+
+if (cardCvvInput) {
+    cardCvvInput.addEventListener('input', function(e) {
+        this.value = this.value.replace(/\D/g, '').slice(0, 4);
+    });
+}
+
+// GCash and Maya number formatting
+const gcashInput = document.getElementById('gcashNumber');
+const mayaInput = document.getElementById('mayaNumber');
+
+function formatMobileNumber(input) {
+    input.addEventListener('input', function(e) {
+        let value = this.value.replace(/\D/g, '');
+        if (value.length > 11) value = value.slice(0, 11);
+        
+        if (value.length >= 4) {
+            let area = value.slice(0, 4);
+            let rest = value.slice(4);
+            this.value = area + ' ' + rest;
+        } else {
+            this.value = value;
+        }
+    });
+}
+
+if (gcashInput) formatMobileNumber(gcashInput);
+if (mayaInput) formatMobileNumber(mayaInput);
+
+// Update validateStep3 function
+function validateStep3() {
+    const selectedMethods = Array.from(paymentCheckboxes)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+    
+    if (selectedMethods.length === 0) {
+        showToast('Please select at least one payment method', 'error');
+        return false;
+    }
+    
+    // Validate GCash
+    if (selectedMethods.includes('gcash')) {
+        const gcashNum = document.getElementById('gcashNumber')?.value.trim();
+        if (!gcashNum) {
+            showToast('Please enter your GCash number', 'error');
+            return false;
+        }
+        const digits = gcashNum.replace(/\D/g, '');
+        if (digits.length !== 11) {
+            showToast('GCash number must be 11 digits', 'error');
+            return false;
+        }
+    }
+    
+    // Validate Maya
+    if (selectedMethods.includes('maya')) {
+        const mayaNum = document.getElementById('mayaNumber')?.value.trim();
+        if (!mayaNum) {
+            showToast('Please enter your Maya number', 'error');
+            return false;
+        }
+        const digits = mayaNum.replace(/\D/g, '');
+        if (digits.length !== 11) {
+            showToast('Maya number must be 11 digits', 'error');
+            return false;
+        }
+    }
+    
+    // Validate Credit Card
+    if (selectedMethods.includes('credit_card')) {
+        const cardNum = document.getElementById('cardNumber')?.value.trim();
+        const cardExpiry = document.getElementById('cardExpiry')?.value.trim();
+        const cardCvv = document.getElementById('cardCvv')?.value.trim();
+        const cardName = document.getElementById('cardName')?.value.trim();
+        
+        if (!cardNum) {
+            showToast('Please enter your credit card number', 'error');
+            return false;
+        }
+        if (cardNum.replace(/\D/g, '').length !== 16) {
+            showToast('Credit card number must be 16 digits', 'error');
+            return false;
+        }
+        if (!cardExpiry) {
+            showToast('Please enter card expiry date', 'error');
+            return false;
+        }
+        if (!/^\d{2}\/\d{2}$/.test(cardExpiry)) {
+            showToast('Expiry date must be in MM/YY format', 'error');
+            return false;
+        }
+        if (!cardCvv) {
+            showToast('Please enter CVV', 'error');
+            return false;
+        }
+        if (cardCvv.length < 3) {
+            showToast('CVV must be 3-4 digits', 'error');
+            return false;
+        }
+        if (!cardName) {
+            showToast('Please enter cardholder name', 'error');
+            return false;
+        }
+    }
+    
+    const termsAccepted = document.getElementById('acceptTerms')?.checked;
+    if (!termsAccepted) {
+        showToast('Please accept the terms & conditions', 'error');
+        return false;
+    }
+    
+    return true;
+}

@@ -58,16 +58,6 @@ switch($action) {
         echo json_encode($barangays);
         break;
         
-    case 'get_zipcode':
-        $city_code = $_GET['city_code'] ?? '';
-        // Sample zip codes mapping (you can expand this)
-        $zipcodes = [
-            'MNLA' => '1000', 'QZON' => '1100', 'MAK' => '1200', 'TAG' => '1630',
-            'BUL1' => '3000', 'CAV1' => '4114', 'LAG1' => '4026', 'RIZ1' => '1870'
-        ];
-        echo json_encode(['zip_code' => $zipcodes[$city_code] ?? '0000']);
-        break;
-        
     default:
         echo json_encode(['error' => 'Invalid action']);
 }

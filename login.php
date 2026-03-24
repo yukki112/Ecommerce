@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     if (!empty($email) && !empty($password)) {
         $conn = getConnection();
-        $stmt = $conn->prepare("SELECT id, user_id, fullname, username, email, password FROM users WHERE email = ?");
+        $stmt = $conn->prepare("SELECT id, user_id, fullname, username, email, password, role FROM users WHERE email = ?");
         $stmt->bind_param("s", $email);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -23,13 +23,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['fullname'] = $user['fullname'];
                 $_SESSION['username'] = $user['username'];
                 $_SESSION['email'] = $user['email'];
+                $_SESSION['role'] = $user['role'];
                 
                 if ($remember) {
                     setcookie('remember_user', $user['id'], time() + (86400 * 30), "/");
                 }
                 
                 $success = "Login successful! Redirecting...";
-                header("refresh:2;url=dashboard.php");
+                
+                // Redirect based on role
+                if ($user['role'] === 'superadmin' || $user['role'] === 'admin' || $user['role'] === 'staff') {
+                    header("refresh:2;url=admin/dashboard.php");
+                } else {
+                    header("refresh:2;url=customer/dashboard.php");
+                }
             } else {
                 $error = "Invalid email or password";
             }
@@ -46,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Clair de lune | Login</title>
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Quicksand:wght@300;400;500;600&display=swap" rel="stylesheet">
