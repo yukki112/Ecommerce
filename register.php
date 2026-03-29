@@ -1,136 +1,62 @@
 <?php
+session_start();
 require_once 'config/database.php';
 
 $error = '';
 $success = '';
+
+// Month, Day, Year arrays for birthday dropdowns
+$months = [
+    1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April',
+    5 => 'May', 6 => 'June', 7 => 'July', 8 => 'August',
+    9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December'
+];
+
+$days = range(1, 31);
+$years = range(date('Y') - 100, date('Y'));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Personal Information
     $fullname = trim($_POST['fullname'] ?? '');
     $username = trim($_POST['username'] ?? '');
     $email = trim($_POST['email'] ?? '');
-    $phone = trim($_POST['phone'] ?? '');
-    $birthdate = $_POST['birthdate'] ?? '';
+    $birth_month = intval($_POST['birth_month'] ?? 0);
+    $birth_day = intval($_POST['birth_day'] ?? 0);
+    $birth_year = intval($_POST['birth_year'] ?? 0);
+    $gender = $_POST['gender'] ?? 'prefer_not_to_say';
     $password = $_POST['password'] ?? '';
     $confirm_password = $_POST['confirm_password'] ?? '';
-    $promo_code = trim($_POST['promo_code'] ?? '');
     
-    // Payment Methods (multiple)
-    $payment_methods = $_POST['payment_methods'] ?? [];
-    
-    // Payment Details
-    $gcash_number = trim($_POST['gcash_number'] ?? '');
-    $maya_number = trim($_POST['maya_number'] ?? '');
-    $card_number = trim($_POST['card_number'] ?? '');
-    $card_expiry = trim($_POST['card_expiry'] ?? '');
-    $card_cvv = trim($_POST['card_cvv'] ?? '');
-    $card_name = trim($_POST['card_name'] ?? '');
-    
-    // Address fields
-    $region_code = $_POST['region'] ?? '';
-    $region_name = $_POST['region_name'] ?? '';
-    $province_code = $_POST['province'] ?? '';
-    $province_name = $_POST['province_name'] ?? '';
-    $city_code = $_POST['city'] ?? '';
-    $city_name = $_POST['city_name'] ?? '';
-    $barangay = $_POST['barangay'] ?? '';
-    $zip_code = trim($_POST['zip_code'] ?? '');
-    $street_address = trim($_POST['street_address'] ?? '');
+    // Format birthdate
+    $birthdate = null;
+    if ($birth_month && $birth_day && $birth_year) {
+        $birthdate = sprintf('%04d-%02d-%02d', $birth_year, $birth_month, $birth_day);
+    }
     
     // Validation array
     $errors = [];
     
     // ========== PERSONAL INFORMATION VALIDATION ==========
     if (empty($fullname)) $errors[] = 'Full name is required';
+    if (strlen($fullname) < 2) $errors[] = 'Full name must be at least 2 characters';
+    
     if (empty($username)) $errors[] = 'Username is required';
+    if (strlen($username) < 3) $errors[] = 'Username must be at least 3 characters';
+    if (!preg_match('/^[a-zA-Z0-9_]+$/', $username)) $errors[] = 'Username can only contain letters, numbers, and underscores';
+    
     if (empty($email)) $errors[] = 'Email is required';
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Invalid email format';
-    if (empty($phone)) $errors[] = 'Phone number is required';
-    if (empty($birthdate)) $errors[] = 'Date of birth is required';
+    
+    if (empty($birthdate)) $errors[] = 'Complete birth date is required';
+    else {
+        $age = date('Y') - $birth_year;
+        if ($age < 13) $errors[] = 'You must be at least 13 years old to register';
+        if ($age > 120) $errors[] = 'Please enter a valid birth year';
+    }
+    
     if (empty($password)) $errors[] = 'Password is required';
     if (strlen($password) < 6) $errors[] = 'Password must be at least 6 characters';
     if ($password !== $confirm_password) $errors[] = 'Passwords do not match';
-    
-    // ========== ADDRESS VALIDATION ==========
-    if (empty($region_code)) $errors[] = 'Please select a region';
-    if (empty($province_code)) $errors[] = 'Please select a province';
-    if (empty($city_code)) $errors[] = 'Please select a city/municipality';
-    if (empty($barangay)) $errors[] = 'Please select a barangay';
-    if (empty($zip_code)) $errors[] = 'Please enter your zip code';
-    if (!empty($zip_code) && !preg_match('/^\d{4}$/', $zip_code)) $errors[] = 'Zip code must be 4 digits';
-    
-    // ========== PAYMENT VALIDATION ==========
-    if (empty($payment_methods)) {
-        $errors[] = 'Please select at least one payment method';
-    }
-    
-    // Validate GCash if selected
-    if (in_array('gcash', $payment_methods)) {
-        if (empty($gcash_number)) {
-            $errors[] = 'GCash number is required';
-        } else {
-            $gcash_digits = preg_replace('/\D/', '', $gcash_number);
-            if (strlen($gcash_digits) !== 11) {
-                $errors[] = 'GCash number must be 11 digits';
-            }
-        }
-    }
-    
-    // Validate Maya if selected
-    if (in_array('maya', $payment_methods)) {
-        if (empty($maya_number)) {
-            $errors[] = 'Maya number is required';
-        } else {
-            $maya_digits = preg_replace('/\D/', '', $maya_number);
-            if (strlen($maya_digits) !== 11) {
-                $errors[] = 'Maya number must be 11 digits';
-            }
-        }
-    }
-    
-    // Validate Credit Card if selected
-    if (in_array('credit_card', $payment_methods)) {
-        if (empty($card_number)) {
-            $errors[] = 'Credit card number is required';
-        } else {
-            $card_digits = preg_replace('/\D/', '', $card_number);
-            if (strlen($card_digits) !== 16) {
-                $errors[] = 'Credit card number must be 16 digits';
-            }
-        }
-        if (empty($card_expiry)) {
-            $errors[] = 'Credit card expiry date is required';
-        } elseif (!preg_match('/^\d{2}\/\d{2}$/', $card_expiry)) {
-            $errors[] = 'Expiry date must be in MM/YY format';
-        }
-        if (empty($card_cvv)) {
-            $errors[] = 'Credit card CVV is required';
-        } elseif (!preg_match('/^\d{3,4}$/', $card_cvv)) {
-            $errors[] = 'CVV must be 3 or 4 digits';
-        }
-        if (empty($card_name)) {
-            $errors[] = 'Cardholder name is required';
-        }
-    }
-    
-    // ========== IMAGE UPLOAD ==========
-    $profile_image = null;
-    if (isset($_FILES['profile_image']) && $_FILES['profile_image']['error'] === UPLOAD_ERR_OK) {
-        $allowed = ['jpg', 'jpeg', 'png', 'gif'];
-        $filename = $_FILES['profile_image']['name'];
-        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        
-        if (in_array($ext, $allowed)) {
-            $upload_dir = 'uploads/profiles/';
-            if (!file_exists($upload_dir)) {
-                mkdir($upload_dir, 0777, true);
-            }
-            $profile_image = $upload_dir . uniqid() . '_' . basename($filename);
-            move_uploaded_file($_FILES['profile_image']['tmp_name'], $profile_image);
-        } else {
-            $errors[] = 'Invalid image format. Allowed: JPG, JPEG, PNG, GIF';
-        }
-    }
     
     // ========== DATABASE CHECKS ==========
     if (empty($errors)) {
@@ -143,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->get_result()->num_rows > 0) {
             $errors[] = 'Username already taken';
         }
+        $stmt->close();
         
         // Check if email exists
         $stmt = $conn->prepare("SELECT id FROM users WHERE email = ?");
@@ -151,6 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->get_result()->num_rows > 0) {
             $errors[] = 'Email already registered';
         }
+        $stmt->close();
         
         $conn->close();
     }
@@ -160,63 +88,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $conn = getConnection();
         
         $hashed_password = password_hash($password, PASSWORD_DEFAULT);
-        $user_id = 'CDL-' . strtoupper(uniqid());
-        $role = 'customer'; // Auto-assign customer role
+        $user_id = 'LM-' . strtoupper(uniqid());
+        $role = 'users'; // Default role is 'users'
         
         // Insert user
-        $stmt = $conn->prepare("INSERT INTO users (user_id, fullname, username, email, phone, birthdate, password, profile_image, promo_code, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->bind_param("ssssssssss", $user_id, $fullname, $username, $email, $phone, $birthdate, $hashed_password, $profile_image, $promo_code, $role);
+        $stmt = $conn->prepare("INSERT INTO users (user_id, fullname, username, email, birthdate, gender, password, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("ssssssss", $user_id, $fullname, $username, $email, $birthdate, $gender, $hashed_password, $role);
         
         if ($stmt->execute()) {
             $user_db_id = $stmt->insert_id;
             
-            // Insert address
-            $stmt2 = $conn->prepare("INSERT INTO addresses (user_id, address_type, region_code, region_name, province_code, province_name, city_code, city_name, barangay, zip_code, street_address) VALUES (?, 'billing', ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt2->bind_param("isssssssss", $user_db_id, $region_code, $region_name, $province_code, $province_name, $city_code, $city_name, $barangay, $zip_code, $street_address);
-            $stmt2->execute();
-            
-            // Insert payment methods (multiple)
-            $stmt3 = $conn->prepare("INSERT INTO payment_methods (user_id, payment_type, account_details, is_default) VALUES (?, ?, ?, ?)");
-            
-            $is_default = 1;
-            foreach ($payment_methods as $method) {
-                $account_details = '';
-                
-                if ($method === 'gcash') {
-                    $account_details = $gcash_number;
-                } elseif ($method === 'maya') {
-                    $account_details = $maya_number;
-                } elseif ($method === 'credit_card') {
-                    $account_details = json_encode([
-                        'card_number' => substr(preg_replace('/\D/', '', $card_number), -4),
-                        'card_expiry' => $card_expiry,
-                        'card_name' => $card_name
-                    ]);
-                } elseif ($method === 'cod') {
-                    $account_details = 'Cash on Delivery';
-                }
-                
-                $stmt3->bind_param("issi", $user_db_id, $method, $account_details, $is_default);
-                $stmt3->execute();
-                $is_default = 0; // Only first is default
-            }
-            
             // Set session
             $_SESSION['user_id'] = $user_db_id;
+            $_SESSION['user_uid'] = $user_id;
             $_SESSION['username'] = $username;
             $_SESSION['fullname'] = $fullname;
             $_SESSION['email'] = $email;
             $_SESSION['role'] = $role;
             
-            $success = "Registration successful! Welcome to Clair de lune, " . htmlspecialchars($fullname) . "! You are now registered as a customer. Redirecting...";
-            
-            // Close statements
-            $stmt3->close();
-            $stmt2->close();
             $stmt->close();
             $conn->close();
             
-            header("refresh:2;url=login.php");
+            $success = "Registration successful! Welcome to LunarMovie, " . htmlspecialchars($fullname) . "! Redirecting to your dashboard...";
+            header("refresh:2;url=customer/dashboard.php");
         } else {
             $errors[] = 'Registration failed. Please try again.';
             $conn->close();
@@ -233,12 +127,574 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Clair de lune | Register</title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800&family=Quicksand:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <title>LunarMovie | Register</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0c12;
+            color: #edeef2;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow-x: hidden;
+            padding: 2rem 1rem;
+        }
+
+        /* Cosmic Background */
+        .cosmic-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .moon-large {
+            position: absolute;
+            top: 5%;
+            right: -2%;
+            width: 550px;
+            height: 550px;
+            background: radial-gradient(circle, rgba(192,185,255,0.2) 0%, rgba(192,185,255,0.05) 40%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(35px);
+            animation: moonGlowSlow 8s ease-in-out infinite alternate;
+        }
+        .cloud-left {
+            position: absolute;
+            bottom: 10%;
+            left: -5%;
+            width: 300px;
+            height: 180px;
+            background: radial-gradient(ellipse, rgba(192,185,255,0.08) 0%, transparent 70%);
+            border-radius: 60% 40% 50% 50%;
+            filter: blur(25px);
+            animation: cloudFloat 20s ease-in-out infinite;
+        }
+        .cloud-right {
+            position: absolute;
+            top: 20%;
+            left: 60%;
+            width: 400px;
+            height: 200px;
+            background: radial-gradient(ellipse, rgba(192,185,255,0.06) 0%, transparent 70%);
+            border-radius: 50% 50% 40% 60%;
+            filter: blur(30px);
+            animation: cloudFloat 25s ease-in-out infinite reverse;
+        }
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(2px 2px at 20px 30px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(1px 1px at 80px 150px, #fff, rgba(0,0,0,0));
+            background-size: 200px 200px, 150px 150px;
+            background-repeat: repeat;
+            opacity: 0.3;
+            animation: twinkle 3s ease-in-out infinite alternate;
+        }
+        @keyframes moonGlowSlow {
+            0% { opacity: 0.4; transform: scale(0.98); }
+            100% { opacity: 0.8; transform: scale(1.02); }
+        }
+        @keyframes cloudFloat {
+            0% { transform: translateX(0px) translateY(0px); }
+            50% { transform: translateX(25px) translateY(-15px); }
+            100% { transform: translateX(-10px) translateY(10px); }
+        }
+        @keyframes twinkle {
+            0% { opacity: 0.2; }
+            100% { opacity: 0.5; }
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle-container {
+            position: fixed;
+            top: 25px;
+            right: 30px;
+            z-index: 100;
+        }
+        .theme-toggle-btn {
+            background: rgba(18, 21, 30, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(192, 185, 255, 0.3);
+            border-radius: 60px;
+            padding: 8px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #edeef2;
+        }
+        .theme-toggle-btn:hover {
+            border-color: #c0b9ff;
+            background: rgba(192, 185, 255, 0.15);
+        }
+        .toggle-track {
+            width: 44px;
+            height: 24px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 30px;
+            position: relative;
+        }
+        .toggle-thumb {
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #c0b9ff, #a89eff);
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            transition: transform 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .toggle-thumb i {
+            font-size: 12px;
+            color: #0a0c12;
+            position: absolute;
+        }
+        .toggle-thumb .dream-icon-dark {
+            opacity: 0;
+        }
+        body.light-theme .toggle-thumb {
+            transform: translateX(20px);
+        }
+        body.light-theme .toggle-thumb .dream-icon-light {
+            opacity: 0;
+        }
+        body.light-theme .toggle-thumb .dream-icon-dark {
+            opacity: 1;
+        }
+        .theme-text {
+            font-size: 0.8rem;
+        }
+
+        /* Auth Container */
+        .auth-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 550px;
+            margin: 0 auto;
+        }
+        .auth-card {
+            background: rgba(18, 21, 30, 0.92);
+            backdrop-filter: blur(16px);
+            border-radius: 48px;
+            border: 1px solid rgba(192, 185, 255, 0.25);
+            padding: 2.5rem 2rem;
+            box-shadow: 0 30px 50px -20px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+        }
+        body.light-theme .auth-card {
+            background: rgba(255, 255, 255, 0.96);
+            border-color: rgba(124, 58, 237, 0.2);
+            box-shadow: 0 30px 50px -20px rgba(0,0,0,0.1);
+        }
+        body.light-theme {
+            background: #fef5e8;
+        }
+
+        /* Brand Header */
+        .brand-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .company-logo {
+            margin-bottom: 0.5rem;
+        }
+        .logo-image {
+            width: 70px;
+            height: 70px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 15px rgba(192,185,255,0.5));
+        }
+        .logo-mark {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 1rem;
+            font-size: 1.8rem;
+            color: #c0b9ff;
+        }
+        .brand-header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #e8e2ff, #c0b9ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+        body.light-theme .brand-header h1 {
+            background: linear-gradient(135deg, #7c3aed, #9b6dff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .tagline {
+            font-size: 0.8rem;
+            color: #9ca3af;
+            letter-spacing: 2px;
+            font-family: 'Inter', sans-serif;
+            margin-top: 4px;
+        }
+        body.light-theme .tagline {
+            color: #6b5a48;
+        }
+
+        /* Form Header */
+        .form-header {
+            text-align: center;
+            margin-bottom: 1.8rem;
+        }
+        .form-header h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #edeef2;
+            text-transform: lowercase;
+            letter-spacing: 1px;
+        }
+        body.light-theme .form-header h2 {
+            color: #2c241a;
+        }
+        .decor-line {
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, #c0b9ff, transparent);
+            margin: 12px auto 0;
+        }
+        body.light-theme .decor-line {
+            background: linear-gradient(90deg, #7c3aed, transparent);
+        }
+
+        /* Messages */
+        .error-message, .success-message {
+            padding: 12px 18px;
+            border-radius: 30px;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+            text-align: center;
+            font-weight: 500;
+        }
+        .error-message {
+            background: rgba(255, 85, 85, 0.15);
+            border: 1px solid rgba(255, 85, 85, 0.4);
+            color: #ff6b6b;
+        }
+        .success-message {
+            background: rgba(100, 255, 150, 0.12);
+            border: 1px solid rgba(100, 255, 150, 0.4);
+            color: #a0ffb0;
+        }
+        body.light-theme .error-message {
+            background: rgba(255, 85, 85, 0.1);
+            color: #d14545;
+        }
+        body.light-theme .success-message {
+            color: #2e7d32;
+            background: rgba(46, 125, 50, 0.1);
+        }
+
+        /* Form Inputs */
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+            color: #9ca3af;
+            margin-bottom: 8px;
+        }
+        body.light-theme .input-group label {
+            color: #6b5a48;
+        }
+        .input-icon {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-icon i:first-child {
+            position: absolute;
+            left: 16px;
+            color: #c0b9ff;
+            font-size: 1rem;
+            z-index: 1;
+        }
+        .input-icon input, .input-icon select {
+            width: 100%;
+            padding: 14px 16px 14px 44px;
+            background: rgba(26, 31, 42, 0.8);
+            border: 1px solid rgba(192, 185, 255, 0.25);
+            border-radius: 40px;
+            font-size: 0.95rem;
+            color: #edeef2;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+        body.light-theme .input-icon input, 
+        body.light-theme .input-icon select {
+            background: rgba(255, 245, 235, 0.9);
+            border-color: rgba(124, 58, 237, 0.25);
+            color: #2c241a;
+        }
+        .input-icon select {
+            appearance: none;
+            cursor: pointer;
+        }
+        .input-icon select option {
+            background: #1a1f2a;
+            color: #edeef2;
+        }
+        body.light-theme .input-icon select option {
+            background: #fff9f0;
+            color: #2c241a;
+        }
+        .input-icon input:focus, .input-icon select:focus {
+            outline: none;
+            border-color: #c0b9ff;
+            box-shadow: 0 0 0 3px rgba(192, 185, 255, 0.2);
+        }
+        body.light-theme .input-icon input:focus, 
+        body.light-theme .input-icon select:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+        }
+        .toggle-password {
+            position: absolute;
+            right: 16px;
+            cursor: pointer;
+            color: #9ca3af;
+            font-size: 1rem;
+            z-index: 2;
+        }
+        .toggle-password:hover {
+            color: #c0b9ff;
+        }
+
+        /* Birthday Row */
+        .birthday-row {
+            display: flex;
+            gap: 1rem;
+        }
+        .birthday-row .input-group {
+            flex: 1;
+            margin-bottom: 1.5rem;
+        }
+        .birthday-row .input-icon select {
+            padding-right: 30px;
+        }
+
+        /* Gender Options */
+        .gender-options {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+        }
+        .gender-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .gender-option input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #c0b9ff;
+        }
+        .gender-option span {
+            font-size: 0.9rem;
+            color: #edeef2;
+        }
+        body.light-theme .gender-option span {
+            color: #2c241a;
+        }
+
+        /* Terms */
+        .terms-group {
+            margin-top: 1.5rem;
+        }
+        .checkbox-label {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            cursor: pointer;
+            color: #9ca3af;
+            font-size: 0.8rem;
+        }
+        body.light-theme .checkbox-label {
+            color: #6b5a48;
+        }
+        .checkbox-label input {
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            cursor: pointer;
+            accent-color: #c0b9ff;
+        }
+        .checkbox-label a {
+            color: #c0b9ff;
+            text-decoration: none;
+        }
+        .checkbox-label a:hover {
+            text-decoration: underline;
+        }
+        body.light-theme .checkbox-label a {
+            color: #7c3aed;
+        }
+
+        /* Auth Button */
+        .auth-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #c0b9ff, #a89eff);
+            border: none;
+            padding: 14px;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 1rem;
+            color: #0a0c12;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            margin-top: 1.5rem;
+        }
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -8px rgba(192, 185, 255, 0.4);
+        }
+        body.light-theme .auth-btn {
+            background: linear-gradient(135deg, #7c3aed, #9b6dff);
+            color: white;
+        }
+
+        /* Footer */
+        .auth-footer {
+            text-align: center;
+            margin-top: 1.8rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid rgba(192, 185, 255, 0.15);
+            font-size: 0.85rem;
+            color: #9ca3af;
+        }
+        body.light-theme .auth-footer {
+            border-top-color: rgba(124, 58, 237, 0.15);
+            color: #6b5a48;
+        }
+        .auth-footer a {
+            color: #c0b9ff;
+            text-decoration: none;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+        body.light-theme .auth-footer a {
+            color: #7c3aed;
+        }
+
+        .floral-border {
+            margin-top: 1.8rem;
+            text-align: center;
+            font-size: 1rem;
+            color: #c0b9ff;
+            letter-spacing: 6px;
+        }
+
+        /* Toast */
+        .toast-notification {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: rgba(18, 21, 30, 0.95);
+            backdrop-filter: blur(12px);
+            padding: 12px 28px;
+            border-radius: 60px;
+            border-left: 4px solid #c0b9ff;
+            color: #edeef2;
+            font-size: 0.85rem;
+            font-weight: 500;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .toast-notification.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        body.light-theme .toast-notification {
+            background: rgba(255, 255, 255, 0.95);
+            color: #2c241a;
+            border-left-color: #7c3aed;
+        }
+
+        @media (max-width: 550px) {
+            .auth-card {
+                padding: 1.8rem 1.5rem;
+            }
+            .brand-header h1 {
+                font-size: 1.8rem;
+            }
+            .theme-toggle-container {
+                top: 15px;
+                right: 15px;
+            }
+            .theme-text {
+                display: none;
+            }
+            .toast-notification {
+                white-space: nowrap;
+                font-size: 0.75rem;
+                padding: 10px 20px;
+            }
+            .birthday-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            .gender-options {
+                gap: 1rem;
+            }
+        }
+    </style>
 </head>
-<body class="auth-page dream-light">
+<body>
+    <div class="cosmic-bg">
+        <div class="moon-large"></div>
+        <div class="cloud-left"></div>
+        <div class="cloud-right"></div>
+        <div class="stars"></div>
+    </div>
+
     <div class="theme-toggle-container">
         <button class="theme-toggle-btn" id="themeToggle">
             <div class="toggle-track">
@@ -247,7 +703,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <i class="fas fa-moon dream-icon-dark"></i>
                 </div>
             </div>
-            <span class="theme-text">Dream Light</span>
+            <span class="theme-text">Moonlight</span>
         </button>
     </div>
     
@@ -255,18 +711,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="auth-card">
             <div class="brand-header">
                 <div class="company-logo">
-                    <img src="assets/images/logo.png" alt="Clair de lune" class="logo-image">
+                    <img src="assets/images/logo2.png" alt="LunarMovie" class="logo-image" onerror="this.src='https://placehold.co/70x70/c0b9ff/0a0c12?text=🌙'">
                 </div>
                 <div class="logo-mark">
                     <i class="fas fa-moon"></i>
                     <i class="fas fa-star"></i>
-                    <i class="fas fa-feather-alt"></i>
+                    <i class="fas fa-film"></i>
                 </div>
-                <h1>Clair de lune</h1>
-                <p class="tagline">light of the moon</p>
+                <h1>LunarMovie</h1>
+                <p class="tagline">cinema under moonlight</p>
             </div>
             
-            <div class="auth-form-wrapper scrollable-form">
+            <div class="auth-form-wrapper">
                 <div class="form-header">
                     <h2>begin your journey</h2>
                     <div class="decor-line"></div>
@@ -279,273 +735,239 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="success-message"><?php echo $success; ?></div>
                 <?php endif; ?>
                 
-                <div class="step-indicators">
-                    <div class="step active" data-step="1">
-                        <div class="step-number">1</div>
-                        <div class="step-label">Personal Info</div>
+                <form id="registerForm" method="POST">
+                    <!-- Full Name -->
+                    <div class="input-group">
+                        <label for="regFullname">full name</label>
+                        <div class="input-icon">
+                            <i class="fas fa-user"></i>
+                            <input type="text" id="regFullname" name="fullname" placeholder="Luna Belle" value="<?php echo htmlspecialchars($_POST['fullname'] ?? ''); ?>" required>
+                        </div>
                     </div>
-                    <div class="step" data-step="2">
-                        <div class="step-number">2</div>
-                        <div class="step-label">Address</div>
+                    
+                    <!-- Username -->
+                    <div class="input-group">
+                        <label for="regUsername">username</label>
+                        <div class="input-icon">
+                            <i class="fas fa-at"></i>
+                            <input type="text" id="regUsername" name="username" placeholder="lunabelle" value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>" required>
+                        </div>
                     </div>
-                    <div class="step" data-step="3">
-                        <div class="step-number">3</div>
-                        <div class="step-label">Payment</div>
+                    
+                    <!-- Email -->
+                    <div class="input-group">
+                        <label for="regEmail">email address</label>
+                        <div class="input-icon">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" id="regEmail" name="email" placeholder="luna@lunarmovie.com" value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" required>
+                        </div>
                     </div>
-                </div>
-                
-                <form id="registerForm" method="POST" enctype="multipart/form-data">
-                    <!-- STEP 1: Personal Information -->
-                    <div class="form-step" id="step1">
+                    
+                    <!-- Birthday with Month, Day, Year dropdowns -->
+                    <div class="birthday-row">
                         <div class="input-group">
-                            <label for="regFullname">full name</label>
-                            <div class="input-icon">
-                                <i class="fas fa-user"></i>
-                                <input type="text" id="regFullname" name="fullname" placeholder="Luna Belle" required>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="regUsername">username</label>
-                            <div class="input-icon">
-                                <i class="fas fa-at"></i>
-                                <input type="text" id="regUsername" name="username" placeholder="lunabelle" required>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="regEmail">email address</label>
-                            <div class="input-icon">
-                                <i class="fas fa-envelope"></i>
-                                <input type="email" id="regEmail" name="email" placeholder="luna@clairdelune.com" required>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="regPhone">phone number</label>
-                            <div class="input-icon">
-                                <i class="fas fa-phone"></i>
-                                <input type="tel" id="regPhone" name="phone" placeholder="+63 912 345 6789" required>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="regBirthdate">date of birth</label>
+                            <label>birth month</label>
                             <div class="input-icon">
                                 <i class="fas fa-calendar-alt"></i>
-                                <input type="date" id="regBirthdate" name="birthdate" required>
+                                <select name="birth_month" required>
+                                    <option value="">Month</option>
+                                    <?php foreach ($months as $num => $name): ?>
+                                        <option value="<?php echo $num; ?>" <?php echo (isset($_POST['birth_month']) && $_POST['birth_month'] == $num) ? 'selected' : ''; ?>><?php echo $name; ?></option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
                         </div>
-                        
                         <div class="input-group">
-                            <label for="regPassword">password</label>
+                            <label>birth day</label>
                             <div class="input-icon">
-                                <i class="fas fa-lock"></i>
-                                <input type="password" id="regPassword" name="password" placeholder="create your dream key" required>
-                                <i class="fas fa-eye-slash toggle-password" data-target="regPassword"></i>
+                                <i class="fas fa-calendar-day"></i>
+                                <select name="birth_day" required>
+                                    <option value="">Day</option>
+                                    <?php foreach ($days as $day): ?>
+                                        <option value="<?php echo $day; ?>" <?php echo (isset($_POST['birth_day']) && $_POST['birth_day'] == $day) ? 'selected' : ''; ?>><?php echo $day; ?></option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
                         </div>
-                        
                         <div class="input-group">
-                            <label for="regConfirmPassword">confirm password</label>
+                            <label>birth year</label>
                             <div class="input-icon">
-                                <i class="fas fa-check-circle"></i>
-                                <input type="password" id="regConfirmPassword" name="confirm_password" placeholder="confirm your dream key" required>
-                                <i class="fas fa-eye-slash toggle-password" data-target="regConfirmPassword"></i>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="profileImage">profile image</label>
-                            <div class="input-icon">
-                                <i class="fas fa-camera"></i>
-                                <input type="file" id="profileImage" name="profile_image" accept="image/*">
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="regPromoCode">promo / referral code</label>
-                            <div class="input-icon">
-                                <i class="fas fa-tag"></i>
-                                <input type="text" id="regPromoCode" name="promo_code" placeholder="Optional">
+                                <i class="fas fa-calendar-week"></i>
+                                <select name="birth_year" required>
+                                    <option value="">Year</option>
+                                    <?php foreach ($years as $year): ?>
+                                        <option value="<?php echo $year; ?>" <?php echo (isset($_POST['birth_year']) && $_POST['birth_year'] == $year) ? 'selected' : ''; ?>><?php echo $year; ?></option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
                         </div>
                     </div>
                     
-                    <!-- STEP 2: Address Information -->
-                    <div class="form-step" id="step2" style="display: none;">
-                        <div class="input-group">
-                            <label for="region">region</label>
-                            <div class="input-icon">
-                                <i class="fas fa-map-marker-alt"></i>
-                                <select id="region" name="region" required>
-                                    <option value="">Select Region</option>
-                                </select>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="province">province</label>
-                            <div class="input-icon">
-                                <i class="fas fa-map"></i>
-                                <select id="province" name="province" required disabled>
-                                    <option value="">Select Province</option>
-                                </select>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="city">city / municipality</label>
-                            <div class="input-icon">
-                                <i class="fas fa-city"></i>
-                                <select id="city" name="city" required disabled>
-                                    <option value="">Select City</option>
-                                </select>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="barangay">barangay</label>
-                            <div class="input-icon">
-                                <i class="fas fa-home"></i>
-                                <select id="barangay" name="barangay" required disabled>
-                                    <option value="">Select Barangay</option>
-                                </select>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="zipCode">zip code</label>
-                            <div class="input-icon">
-                                <i class="fas fa-mail-bulk"></i>
-                                <input type="text" id="zipCode" name="zip_code" placeholder="Enter 4-digit zip code" maxlength="4" required>
-                            </div>
-                        </div>
-                        
-                        <div class="input-group">
-                            <label for="streetAddress">street address / building / house number</label>
-                            <div class="input-icon">
-                                <i class="fas fa-building"></i>
-                                <input type="text" id="streetAddress" name="street_address" placeholder="123 Dream Avenue, Building 5">
-                            </div>
+                    <!-- Gender -->
+                    <div class="input-group">
+                        <label>gender</label>
+                        <div class="gender-options">
+                            <label class="gender-option">
+                                <input type="radio" name="gender" value="male" <?php echo (isset($_POST['gender']) && $_POST['gender'] == 'male') ? 'checked' : ''; ?>>
+                                <span>Male</span>
+                            </label>
+                            <label class="gender-option">
+                                <input type="radio" name="gender" value="female" <?php echo (isset($_POST['gender']) && $_POST['gender'] == 'female') ? 'checked' : ''; ?>>
+                                <span>Female</span>
+                            </label>
+                            <label class="gender-option">
+                                <input type="radio" name="gender" value="other" <?php echo (isset($_POST['gender']) && $_POST['gender'] == 'other') ? 'checked' : ''; ?>>
+                                <span>Other</span>
+                            </label>
+                            <label class="gender-option">
+                                <input type="radio" name="gender" value="prefer_not_to_say" <?php echo (!isset($_POST['gender']) || $_POST['gender'] == 'prefer_not_to_say') ? 'checked' : ''; ?>>
+                                <span>Prefer not to say</span>
+                            </label>
                         </div>
                     </div>
                     
-<!-- In register.php - Replace the payment section in STEP 3 -->
-<!-- STEP 3: Payment Information -->
-<div class="form-step" id="step3" style="display: none;">
-    <div class="input-group">
-        <label>payment methods</label>
-        <div class="payment-options-grid">
-            <label class="payment-option-card">
-                <input type="checkbox" name="payment_methods[]" value="gcash" class="payment-checkbox">
-                <div class="payment-card-content">
-                    <img src="assets/images/gcash-logo.png" alt="GCash" class="payment-logo">
-                    <span class="payment-name">GCash</span>
-                </div>
-            </label>
-            
-            <label class="payment-option-card">
-                <input type="checkbox" name="payment_methods[]" value="maya" class="payment-checkbox">
-                <div class="payment-card-content">
-                    <img src="assets/images/maya-logo.png" alt="Maya" class="payment-logo">
-                    <span class="payment-name">Maya</span>
-                </div>
-            </label>
-            
-            <label class="payment-option-card">
-                <input type="checkbox" name="payment_methods[]" value="credit_card" class="payment-checkbox">
-                <div class="payment-card-content">
-                    <img src="assets/images/credit-card-logo.png" alt="Credit Card" class="payment-logo">
-                    <span class="payment-name">Credit Card</span>
-                </div>
-            </label>
-            
-            <label class="payment-option-card">
-                <input type="checkbox" name="payment_methods[]" value="cod" class="payment-checkbox">
-                <div class="payment-card-content">
-                    <img src="assets/images/cod-logo.png" alt="Cash on Delivery" class="payment-logo">
-                    <span class="payment-name">Cash on Delivery</span>
-                </div>
-            </label>
-        </div>
-    </div>
-    
-    <!-- Account Details Section (only for selected non-COD methods) -->
-    <div id="accountDetailsContainer" style="display: none;">
-        <div class="input-group" id="gcashDetails" style="display: none;">
-            <label for="gcashNumber">GCash Number</label>
-            <div class="input-icon">
-                <i class="fas fa-mobile-alt"></i>
-                <input type="text" id="gcashNumber" name="gcash_number" placeholder="0917 123 4567">
-            </div>
-        </div>
-        
-        <div class="input-group" id="mayaDetails" style="display: none;">
-            <label for="mayaNumber">Maya Number</label>
-            <div class="input-icon">
-                <i class="fas fa-mobile-alt"></i>
-                <input type="text" id="mayaNumber" name="maya_number" placeholder="0917 123 4567">
-            </div>
-        </div>
-        
-        <div class="input-group" id="creditCardDetails" style="display: none;">
-            <label>Credit Card Details</label>
-            <div class="credit-card-form">
-                <div class="input-icon">
-                    <i class="fas fa-credit-card"></i>
-                    <input type="text" id="cardNumber" name="card_number" placeholder="Card Number">
-                </div>
-                <div class="card-row">
-                    <div class="input-icon half">
-                        <i class="fas fa-calendar-alt"></i>
-                        <input type="text" id="cardExpiry" name="card_expiry" placeholder="MM/YY">
+                    <!-- Password -->
+                    <div class="input-group">
+                        <label for="regPassword">password</label>
+                        <div class="input-icon">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" id="regPassword" name="password" placeholder="create your dream key" required>
+                            <i class="fas fa-eye-slash toggle-password" data-target="regPassword"></i>
+                        </div>
                     </div>
-                    <div class="input-icon half">
-                        <i class="fas fa-lock"></i>
-                        <input type="text" id="cardCvv" name="card_cvv" placeholder="CVV">
-                    </div>
-                </div>
-                <div class="input-icon">
-                    <i class="fas fa-user"></i>
-                    <input type="text" id="cardName" name="card_name" placeholder="Cardholder Name">
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="terms-group">
-        <label class="checkbox-label">
-            <input type="checkbox" id="acceptTerms" required> 
-            <span>I agree to the <a href="#" id="termsModalTrigger">terms & conditions</a> and wish to receive moonlight treasures</span>
-        </label>
-    </div>
-</div>
                     
-                    <div class="step-navigation">
-                        <button type="button" class="step-nav-btn prev-btn" id="prevStep" style="display: none;">
-                            <i class="fas fa-arrow-left"></i> Previous
-                        </button>
-                        <button type="button" class="step-nav-btn next-btn" id="nextStep">
-                            Next <i class="fas fa-arrow-right"></i>
-                        </button>
-                        <button type="submit" class="auth-btn" id="registerSubmitBtn" style="display: none;">
-                            <span>create account</span>
-                            <i class="fas fa-star"></i>
-                        </button>
+                    <!-- Confirm Password -->
+                    <div class="input-group">
+                        <label for="regConfirmPassword">confirm password</label>
+                        <div class="input-icon">
+                            <i class="fas fa-check-circle"></i>
+                            <input type="password" id="regConfirmPassword" name="confirm_password" placeholder="confirm your dream key" required>
+                            <i class="fas fa-eye-slash toggle-password" data-target="regConfirmPassword"></i>
+                        </div>
                     </div>
+                    
+                    <!-- Terms and Conditions -->
+                    <div class="terms-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="acceptTerms" name="accept_terms" required> 
+                            <span>I agree to the <a href="#" id="termsModalTrigger">terms & conditions</a> and wish to receive moonlight treasures</span>
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="auth-btn">
+                        <span>create account</span>
+                        <i class="fas fa-star"></i>
+                    </button>
                 </form>
                 
                 <div class="auth-footer">
                     <p>already have an account? <a href="login.php">sign in →</a></p>
                 </div>
             </div>
-            <div class="floral-border"></div>
+            <div class="floral-border">
+                <i class="fas fa-star"></i> <i class="fas fa-moon"></i> <i class="fas fa-star"></i>
+            </div>
         </div>
     </div>
     
     <div id="toastMessage" class="toast-notification"></div>
     
-    <script src="script.js"></script>
+    <script>
+        // Theme Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const themeText = document.querySelector('.theme-text');
+        
+        function setTheme(isLight) {
+            if (isLight) {
+                document.body.classList.add('light-theme');
+                themeText.textContent = 'Lunar Light';
+            } else {
+                document.body.classList.remove('light-theme');
+                themeText.textContent = 'Moonlight';
+            }
+            localStorage.setItem('lunar_theme', isLight ? 'light' : 'dark');
+        }
+        
+        const savedTheme = localStorage.getItem('lunar_theme');
+        if (savedTheme === 'light') {
+            setTheme(true);
+        } else if (savedTheme === 'dark') {
+            setTheme(false);
+        }
+        
+        themeToggle.addEventListener('click', () => {
+            const isLight = document.body.classList.contains('light-theme');
+            setTheme(!isLight);
+        });
+        
+        // Password Toggle
+        document.querySelectorAll('.toggle-password').forEach(icon => {
+            icon.addEventListener('click', function() {
+                const targetId = this.getAttribute('data-target');
+                const input = document.getElementById(targetId);
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    this.classList.remove('fa-eye-slash');
+                    this.classList.add('fa-eye');
+                } else {
+                    input.type = 'password';
+                    this.classList.remove('fa-eye');
+                    this.classList.add('fa-eye-slash');
+                }
+            });
+        });
+        
+        // Toast notification function
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toastMessage');
+            toast.textContent = message;
+            toast.style.borderLeftColor = isError ? '#ff6b6b' : '#c0b9ff';
+            if (document.body.classList.contains('light-theme')) {
+                toast.style.borderLeftColor = isError ? '#d14545' : '#7c3aed';
+            }
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Terms modal trigger
+        document.getElementById('termsModalTrigger').addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('✨ By creating an account, you agree to our Terms of Service and Privacy Policy. Enjoy free streaming!', false);
+        });
+        
+        // Form validation before submit
+        document.getElementById('registerForm').addEventListener('submit', (e) => {
+            const password = document.getElementById('regPassword').value;
+            const confirm = document.getElementById('regConfirmPassword').value;
+            const terms = document.getElementById('acceptTerms').checked;
+            
+            if (password !== confirm) {
+                e.preventDefault();
+                showToast('Passwords do not match', true);
+                return;
+            }
+            
+            if (password.length < 6) {
+                e.preventDefault();
+                showToast('Password must be at least 6 characters', true);
+                return;
+            }
+            
+            if (!terms) {
+                e.preventDefault();
+                showToast('Please agree to the terms and conditions', true);
+                return;
+            }
+        });
+        
+        // Show any existing PHP messages as toasts
+        <?php if ($error): ?>
+        showToast('<?php echo addslashes($error); ?>', true);
+        <?php elseif ($success): ?>
+        showToast('<?php echo addslashes($success); ?>', false);
+        <?php endif; ?>
+    </script>
 </body>
 </html>
