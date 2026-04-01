@@ -317,7 +317,12 @@ function formatFileSize($bytes) {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LunarMovie">
+    <meta name="theme-color" content="#0a0c12">
+    <meta name="format-detection" content="telephone=no">
     <title><?php echo htmlspecialchars($movie['title']); ?> | LunarMovie</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -326,6 +331,7 @@ function formatFileSize($bytes) {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
@@ -350,6 +356,8 @@ function formatFileSize($bytes) {
             --success: #10b981;
             --error: #ef4444;
             --warning: #f59e0b;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-top: env(safe-area-inset-top, 0px);
         }
         body.light-theme {
             --bg-dark: #fef5e8;
@@ -416,13 +424,14 @@ function formatFileSize($bytes) {
             z-index: 2;
         }
 
-        /* Header */
+        /* Header - Desktop Design Preserved */
         .header {
             position: sticky;
             top: 0;
             z-index: 100;
             background: rgba(10, 12, 18, 0.92);
             backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid rgba(192,185,255,0.25);
             padding: 0.8rem 0;
         }
@@ -478,8 +487,104 @@ function formatFileSize($bytes) {
             gap: 8px;
             text-decoration: none;
         }
+        .theme-toggle:hover, .back-btn:hover {
+            background: rgba(192,185,255,0.15);
+            transform: translateY(-2px);
+        }
 
-        /* Movie Hero Section */
+        /* Mobile Menu Toggle */
+        .mobile-menu-toggle {
+            display: none;
+            background: rgba(192,185,255,0.15);
+            border: 1px solid rgba(192,185,255,0.3);
+            border-radius: 40px;
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 80%;
+            max-width: 320px;
+            height: 100%;
+            background: var(--surface);
+            z-index: 200;
+            padding: 2rem 1.5rem;
+            box-shadow: -5px 0 30px rgba(0,0,0,0.5);
+            transition: right 0.3s ease;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+        .mobile-menu.active {
+            right: 0;
+            display: flex;
+        }
+        .mobile-menu-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 199;
+        }
+        .mobile-menu-overlay.active {
+            display: block;
+        }
+        .mobile-menu .close-menu {
+            align-self: flex-end;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        .mobile-menu a, .mobile-menu button {
+            width: 100%;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* Bottom Navigation - Mobile Only */
+        .bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 12, 18, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(192,185,255,0.2);
+            padding: 0.6rem 1rem;
+            padding-bottom: calc(0.6rem + var(--safe-bottom));
+            z-index: 98;
+            justify-content: space-around;
+        }
+        .bottom-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.7rem;
+            transition: color 0.2s;
+            padding: 4px 12px;
+            border-radius: 30px;
+        }
+        .bottom-nav-item i {
+            font-size: 1.3rem;
+        }
+        .bottom-nav-item.active {
+            color: var(--primary-glow);
+        }
+
+        /* Movie Hero Section - Responsive */
         .movie-hero {
             margin: 2rem 0;
             display: grid;
@@ -572,7 +677,7 @@ function formatFileSize($bytes) {
             color: #0a0c12;
             box-shadow: 0 4px 15px rgba(192,185,255,0.3);
         }
-        .watch-btn:hover {
+        .watch-btn:hover, .watch-btn:active {
             transform: translateY(-3px);
             box-shadow: 0 8px 25px rgba(192,185,255,0.4);
         }
@@ -581,7 +686,7 @@ function formatFileSize($bytes) {
             color: white;
             box-shadow: 0 4px 15px rgba(16,185,129,0.3);
         }
-        .download-btn:hover {
+        .download-btn:hover, .download-btn:active {
             transform: translateY(-3px);
             box-shadow: 0 8px 25px rgba(16,185,129,0.4);
         }
@@ -737,7 +842,7 @@ function formatFileSize($bytes) {
             color: var(--error);
         }
 
-        /* Modal Styles */
+        /* Modal Styles - Mobile Optimized */
         .modal {
             display: none;
             position: fixed;
@@ -749,15 +854,18 @@ function formatFileSize($bytes) {
             z-index: 1000;
             align-items: center;
             justify-content: center;
+            padding: 1rem;
         }
         .modal-content {
             background: var(--surface);
             border-radius: 32px;
             max-width: 500px;
-            width: 90%;
-            padding: 2rem;
+            width: 100%;
+            padding: 1.5rem;
             border: 1px solid var(--primary-glow);
             animation: modalSlideIn 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
         }
         @keyframes modalSlideIn {
             from {
@@ -779,17 +887,18 @@ function formatFileSize($bytes) {
         }
         .modal-header h3 {
             font-family: 'Playfair Display', serif;
-            font-size: 1.5rem;
+            font-size: 1.3rem;
         }
         .close-modal {
             background: none;
             border: none;
-            font-size: 1.5rem;
+            font-size: 1.8rem;
             cursor: pointer;
             color: var(--text-muted);
             transition: 0.2s;
+            padding: 0 0.5rem;
         }
-        .close-modal:hover {
+        .close-modal:hover, .close-modal:active {
             color: var(--error);
         }
         .quality-option {
@@ -804,9 +913,8 @@ function formatFileSize($bytes) {
             justify-content: space-between;
             align-items: center;
         }
-        .quality-option:hover {
-            border-color: var(--primary-glow);
-            transform: translateX(5px);
+        .quality-option:active {
+            transform: scale(0.98);
         }
         .quality-option.selected {
             border-color: var(--primary-glow);
@@ -814,10 +922,10 @@ function formatFileSize($bytes) {
         }
         .quality-name {
             font-weight: 600;
-            font-size: 1.1rem;
+            font-size: 1rem;
         }
         .quality-size {
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
         }
         .subtitle-option {
@@ -832,8 +940,8 @@ function formatFileSize($bytes) {
             align-items: center;
             gap: 10px;
         }
-        .subtitle-option:hover {
-            border-color: var(--primary-glow);
+        .subtitle-option:active {
+            transform: scale(0.98);
         }
         .subtitle-option.selected {
             border-color: var(--primary-glow);
@@ -852,14 +960,8 @@ function formatFileSize($bytes) {
             margin-top: 1.5rem;
             transition: 0.2s;
         }
-        .download-final-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(16,185,129,0.3);
-        }
-        .no-download {
-            text-align: center;
-            padding: 2rem;
-            color: var(--error);
+        .download-final-btn:active {
+            transform: scale(0.98);
         }
 
         /* Ad Placeholder */
@@ -922,10 +1024,40 @@ function formatFileSize($bytes) {
             text-decoration: none;
             transition: color 0.2s;
         }
+        .footer-links a:active {
+            color: var(--primary-glow);
+        }
 
+        /* Toast Notification */
+        .toast-notification {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--surface-elevated);
+            padding: 10px 22px;
+            border-radius: 60px;
+            z-index: 999;
+            border-left: 4px solid var(--primary-glow);
+            font-weight: 500;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            color: var(--text-light);
+            font-size: 0.85rem;
+            white-space: nowrap;
+            max-width: 90%;
+            white-space: normal;
+            text-align: center;
+        }
+
+        /* Responsive Breakpoints - Keep Desktop Design */
         @media (max-width: 900px) {
+            .container {
+                padding: 0 1rem;
+            }
             .movie-hero {
                 grid-template-columns: 1fr;
+                gap: 0;
             }
             .movie-poster-large {
                 max-width: 250px;
@@ -934,8 +1066,138 @@ function formatFileSize($bytes) {
             .movie-info-details {
                 padding: 0 1.5rem 1.5rem;
             }
+            .movie-title {
+                font-size: 1.8rem;
+            }
+            .action-buttons-section {
+                justify-content: center;
+            }
+            .watch-btn, .download-btn {
+                padding: 0.8rem 1.5rem;
+                font-size: 1rem;
+            }
+            
+            /* Hide action buttons on mobile, show menu toggle */
+            .action-buttons {
+                display: none;
+            }
+            .mobile-menu-toggle {
+                display: block;
+            }
+            .bottom-nav {
+                display: flex;
+            }
+            main {
+                margin-bottom: 70px;
+            }
+            .footer {
+                margin-bottom: 0;
+            }
+            .reviews-section {
+                padding: 1rem;
+            }
+            .reviews-header h2 {
+                font-size: 1.3rem;
+            }
+            .avg-rating {
+                font-size: 1.8rem;
+            }
+            .star-rating label {
+                font-size: 1.5rem;
+            }
+        }
+        
+        @media (max-width: 550px) {
             .container {
-                padding: 0 1rem;
+                padding: 0 0.8rem;
+            }
+            .movie-title {
+                font-size: 1.4rem;
+            }
+            .movie-meta {
+                gap: 0.8rem;
+                font-size: 0.75rem;
+            }
+            .movie-description {
+                font-size: 0.85rem;
+            }
+            .genre-tag {
+                font-size: 0.7rem;
+                padding: 0.2rem 0.8rem;
+            }
+            .cast-director {
+                font-size: 0.8rem;
+            }
+            .watch-btn, .download-btn {
+                padding: 0.6rem 1.2rem;
+                font-size: 0.85rem;
+                gap: 8px;
+            }
+            .reviews-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.8rem;
+            }
+            .review-form {
+                padding: 1rem;
+            }
+            .review-form textarea {
+                font-size: 0.85rem;
+            }
+            .modal-content {
+                padding: 1rem;
+            }
+            .quality-option {
+                padding: 0.8rem;
+            }
+            .quality-name {
+                font-size: 0.9rem;
+            }
+            .footer-links {
+                gap: 1rem;
+            }
+            .footer-links a {
+                font-size: 0.8rem;
+            }
+        }
+        
+        @media (max-width: 400px) {
+            .movie-poster-large {
+                max-width: 200px;
+            }
+            .action-buttons-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .watch-btn, .download-btn {
+                justify-content: center;
+            }
+        }
+        
+        /* Landscape mode */
+        @media (max-width: 900px) and (orientation: landscape) {
+            .movie-hero {
+                grid-template-columns: 200px 1fr;
+            }
+            .movie-poster-large {
+                margin: 1rem;
+                max-width: 180px;
+            }
+            .movie-info-details {
+                padding: 1rem 1rem 1rem 0;
+            }
+            .movie-title {
+                font-size: 1.2rem;
+                margin-bottom: 0.5rem;
+            }
+            .bottom-nav {
+                padding: 0.3rem 1rem;
+            }
+            .bottom-nav-item i {
+                font-size: 1rem;
+            }
+            .bottom-nav-item {
+                font-size: 0.6rem;
             }
         }
     </style>
@@ -956,7 +1218,18 @@ function formatFileSize($bytes) {
             <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i> Moonlight</button>
             <a href="../index.php" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Home</a>
         </div>
+        <button class="mobile-menu-toggle" id="mobileMenuToggle">
+            <i class="fas fa-bars"></i> Menu
+        </button>
     </div>
+</div>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+<div class="mobile-menu" id="mobileMenu">
+    <div class="close-menu" id="closeMobileMenu"><i class="fas fa-times"></i></div>
+    <button class="theme-toggle" id="mobileThemeToggle"><i class="fas fa-moon"></i> Moonlight</button>
+    <a href="../index.php" class="back-btn"><i class="fas fa-arrow-left"></i> Back to Home</a>
 </div>
 
 <main class="container">
@@ -1145,6 +1418,26 @@ function formatFileSize($bytes) {
     </div>
 </main>
 
+<!-- Bottom Navigation Bar - Mobile App-like -->
+<div class="bottom-nav">
+    <a href="../index.php" class="bottom-nav-item">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </a>
+    <a href="../watchlist.php" class="bottom-nav-item">
+        <i class="fas fa-heart"></i>
+        <span>Watchlist</span>
+    </a>
+    <a href="../community.php" class="bottom-nav-item">
+        <i class="fas fa-users"></i>
+        <span>Community</span>
+    </a>
+    <a href="../profile.php" class="bottom-nav-item">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+    </a>
+</div>
+
 <!-- Download Modal (Only for local movies with quality selection) -->
 <?php if($movie['download_enabled'] == 1 && $movie['movie_source'] == 'local' && !empty($videos)): ?>
 <div id="downloadModal" class="modal">
@@ -1209,6 +1502,53 @@ function formatFileSize($bytes) {
 <script src="https://pl28995556.profitablecpmratenetwork.com/eb/40/a2/eb40a27cbc6eb6af07c8b87765286ad1.js"></script>
 
 <script>
+    // Mobile Menu Functionality
+    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+    const closeMobileMenu = document.getElementById('closeMobileMenu');
+    
+    function openMobileMenu() {
+        mobileMenu.classList.add('active');
+        mobileMenuOverlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeMobileMenuFunc() {
+        mobileMenu.classList.remove('active');
+        mobileMenuOverlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    
+    if (mobileMenuToggle) {
+        mobileMenuToggle.addEventListener('click', openMobileMenu);
+    }
+    if (closeMobileMenu) {
+        closeMobileMenu.addEventListener('click', closeMobileMenuFunc);
+    }
+    if (mobileMenuOverlay) {
+        mobileMenuOverlay.addEventListener('click', closeMobileMenuFunc);
+    }
+    
+    // Mobile Theme Toggle
+    const mobileThemeToggle = document.getElementById('mobileThemeToggle');
+    if (mobileThemeToggle) {
+        mobileThemeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light-theme');
+            const icon = mobileThemeToggle.querySelector('i');
+            if(document.body.classList.contains('light-theme')) {
+                icon.className = 'fas fa-sun';
+                mobileThemeToggle.innerHTML = '<i class="fas fa-sun"></i> Lunar Light';
+                if(themeToggle) themeToggle.innerHTML = '<i class="fas fa-sun"></i> Lunar Light';
+            } else {
+                icon.className = 'fas fa-moon';
+                mobileThemeToggle.innerHTML = '<i class="fas fa-moon"></i> Moonlight';
+                if(themeToggle) themeToggle.innerHTML = '<i class="fas fa-moon"></i> Moonlight';
+            }
+            closeMobileMenuFunc();
+        });
+    }
+    
     // Download Modal Functionality - Only for local movies
     <?php if($movie['download_enabled'] == 1 && $movie['movie_source'] == 'local' && !empty($videos)): ?>
     const downloadModal = document.getElementById('downloadModal');
@@ -1310,25 +1650,29 @@ function formatFileSize($bytes) {
     
     function showToast(msg) {
         let t = document.createElement('div');
-        t.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#1a1f2a;padding:12px 28px;border-radius:60px;z-index:999;border-left:5px solid #c0b9ff;backdrop-filter:blur(12px);color:white;';
+        t.className = 'toast-notification';
         t.innerText = msg;
         document.body.appendChild(t);
         setTimeout(() => t.remove(), 2200);
     }
     
-    // Theme toggle
+    // Theme toggle (desktop)
     const themeToggle = document.getElementById('themeToggle');
-    themeToggle.addEventListener('click', () => {
-        document.body.classList.toggle('light-theme');
-        const icon = themeToggle.querySelector('i');
-        if(document.body.classList.contains('light-theme')) {
-            icon.className = 'fas fa-sun';
-            themeToggle.innerHTML = '<i class="fas fa-sun"></i> Lunar Light';
-        } else {
-            icon.className = 'fas fa-moon';
-            themeToggle.innerHTML = '<i class="fas fa-moon"></i> Moonlight';
-        }
-    });
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light-theme');
+            const icon = themeToggle.querySelector('i');
+            if(document.body.classList.contains('light-theme')) {
+                icon.className = 'fas fa-sun';
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i> Lunar Light';
+                if(mobileThemeToggle) mobileThemeToggle.innerHTML = '<i class="fas fa-sun"></i> Lunar Light';
+            } else {
+                icon.className = 'fas fa-moon';
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i> Moonlight';
+                if(mobileThemeToggle) mobileThemeToggle.innerHTML = '<i class="fas fa-moon"></i> Moonlight';
+            }
+        });
+    }
 </script>
 </body>
 </html>

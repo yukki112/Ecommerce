@@ -155,7 +155,7 @@ function formatFileSize($bytes) {
 // Get episode title
 function getEpisodeTitle($episode) {
     if (!empty($episode['file_path']) && strpos($episode['file_path'], 'Episode') !== false) {
-        return $episode['file_path'];
+        return basename($episode['file_path']);
     }
     if (!empty($episode['quality'])) {
         return $episode['quality'] . ' Quality';
@@ -165,12 +165,27 @@ function getEpisodeTitle($episode) {
 
 // Check if user is logged in for watchlist
 $isLoggedIn = isset($_SESSION['user_id']);
+$userData = null;
+if ($isLoggedIn && isset($_SESSION['user_id'])) {
+    $connTemp = getConnection();
+    $stmt = $connTemp->prepare("SELECT id, username, profile_image FROM users WHERE id = ?");
+    $stmt->bind_param("i", $_SESSION['user_id']);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $userData = $result->fetch_assoc();
+    $connTemp->close();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LunarMovie">
+    <meta name="theme-color" content="#0a0c12">
+    <meta name="format-detection" content="telephone=no">
     <title><?php echo $is_series ? 'Series' : 'Streaming'; ?>: <?php echo htmlspecialchars($movie['title']); ?> | LunarMovie</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -180,6 +195,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
@@ -204,6 +220,8 @@ $isLoggedIn = isset($_SESSION['user_id']);
             --success: #10b981;
             --error: #ef4444;
             --warning: #f59e0b;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-top: env(safe-area-inset-top, 0px);
         }
         body.light-theme {
             --bg-dark: #fef5e8;
@@ -270,13 +288,14 @@ $isLoggedIn = isset($_SESSION['user_id']);
             z-index: 2;
         }
 
-        /* Header */
+        /* Header - Desktop Design Preserved */
         .header {
             position: sticky;
             top: 0;
             z-index: 100;
             background: rgba(10, 12, 18, 0.92);
             backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid rgba(192,185,255,0.25);
             padding: 0.8rem 0;
         }
@@ -318,7 +337,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
             gap: 0.8rem;
             flex-wrap: wrap;
         }
-        .theme-toggle, .back-btn, .home-btn, .watchlist-btn {
+        .theme-toggle, .back-btn, .home-btn, .watchlist-btn, .profile-btn {
             background: transparent;
             border: 1px solid rgba(192,185,255,0.4);
             padding: 0.55rem 1.2rem;
@@ -347,8 +366,107 @@ $isLoggedIn = isset($_SESSION['user_id']);
             border-radius: 20px;
             font-weight: bold;
         }
+        .profile-img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--primary-glow);
+        }
 
-        /* Main Content Layout */
+        /* Mobile Menu Toggle */
+        .mobile-menu-toggle {
+            display: none;
+            background: rgba(192,185,255,0.15);
+            border: 1px solid rgba(192,185,255,0.3);
+            border-radius: 40px;
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 80%;
+            max-width: 320px;
+            height: 100%;
+            background: var(--surface);
+            z-index: 200;
+            padding: 2rem 1.5rem;
+            box-shadow: -5px 0 30px rgba(0,0,0,0.5);
+            transition: right 0.3s ease;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+        .mobile-menu.active {
+            right: 0;
+            display: flex;
+        }
+        .mobile-menu-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 199;
+        }
+        .mobile-menu-overlay.active {
+            display: block;
+        }
+        .mobile-menu .close-menu {
+            align-self: flex-end;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        .mobile-menu a, .mobile-menu button {
+            width: 100%;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* Bottom Navigation - Mobile Only */
+        .bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 12, 18, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(192,185,255,0.2);
+            padding: 0.6rem 1rem;
+            padding-bottom: calc(0.6rem + var(--safe-bottom));
+            z-index: 98;
+            justify-content: space-around;
+        }
+        .bottom-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.7rem;
+            transition: color 0.2s;
+            padding: 4px 12px;
+            border-radius: 30px;
+        }
+        .bottom-nav-item i {
+            font-size: 1.3rem;
+        }
+        .bottom-nav-item.active {
+            color: var(--primary-glow);
+        }
+
+        /* Main Content Layout - Responsive */
         .stream-layout {
             display: grid;
             grid-template-columns: 1fr 320px;
@@ -517,9 +635,8 @@ $isLoggedIn = isset($_SESSION['user_id']);
             transition: 0.2s;
             font-size: 0.85rem;
         }
-        .action-icon:hover {
-            background: var(--primary-glow);
-            color: #0a0c12;
+        .action-icon:active {
+            transform: scale(0.97);
         }
         .action-icon.watchlist-active {
             background: #ff5e7e;
@@ -546,7 +663,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
             border: 1px solid rgba(192,185,255,0.2);
             overflow: hidden;
             height: fit-content;
-          
+            position: sticky;
             top: 100px;
         }
         .episodes-header {
@@ -571,7 +688,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
             cursor: pointer;
             transition: 0.2s;
         }
-        .episode-item:hover {
+        .episode-item:active {
             background: var(--surface-elevated);
         }
         .episode-item.active {
@@ -622,13 +739,14 @@ $isLoggedIn = isset($_SESSION['user_id']);
             z-index: 1000;
             align-items: center;
             justify-content: center;
+            padding: 1rem;
         }
         .modal-content {
             background: var(--surface);
             border-radius: 32px;
             max-width: 500px;
-            width: 90%;
-            padding: 2rem;
+            width: 100%;
+            padding: 1.5rem;
             border: 1px solid var(--primary-glow);
         }
         .modal-header {
@@ -636,8 +754,12 @@ $isLoggedIn = isset($_SESSION['user_id']);
             justify-content: space-between;
             margin-bottom: 1.5rem;
         }
+        .modal-header h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+        }
 
-        /* Ad Section Styles */
+        /* Ad Section */
         .ads-section {
             margin: 2rem 0;
             background: var(--surface);
@@ -691,7 +813,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
 
         .toast-message {
             position: fixed;
-            bottom: 30px;
+            bottom: 80px;
             left: 50%;
             transform: translateX(-50%);
             background: var(--surface-elevated);
@@ -704,6 +826,11 @@ $isLoggedIn = isset($_SESSION['user_id']);
             box-shadow: 0 10px 25px rgba(0,0,0,0.3);
             color: var(--text-light);
             animation: slideUp 0.3s ease;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            max-width: 90%;
+            white-space: normal;
+            text-align: center;
         }
 
         @keyframes slideUp {
@@ -717,15 +844,137 @@ $isLoggedIn = isset($_SESSION['user_id']);
             }
         }
 
+        /* Responsive Breakpoints */
         @media (max-width: 1000px) {
             .stream-layout {
                 grid-template-columns: 1fr;
             }
             .episodes-section {
                 position: static;
+                margin-top: 1.5rem;
             }
             .container {
                 padding: 0 1rem;
+            }
+        }
+        
+        @media (max-width: 900px) {
+            .action-buttons .theme-toggle,
+            .action-buttons .back-btn,
+            .action-buttons .home-btn,
+            .action-buttons .watchlist-btn,
+            .action-buttons .profile-btn {
+                display: none;
+            }
+            .mobile-menu-toggle {
+                display: block;
+            }
+            .bottom-nav {
+                display: flex;
+            }
+            main {
+                margin-bottom: 70px;
+            }
+            .footer {
+                margin-bottom: 0;
+            }
+            .video-title h2 {
+                font-size: 1rem;
+            }
+            .episode-item {
+                padding: 0.8rem;
+            }
+            .episode-thumb {
+                width: 45px;
+                height: 45px;
+                font-size: 1rem;
+            }
+            .episode-info h4 {
+                font-size: 0.8rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .logo-text {
+                font-size: 1.3rem;
+            }
+            .logo-img {
+                width: 38px;
+                height: 38px;
+            }
+            .video-player-container {
+                min-height: 250px;
+            }
+            .external-player-container iframe {
+                height: 300px;
+            }
+            .video-controls-panel {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .download-btn {
+                justify-content: center;
+            }
+            .movie-meta-stream {
+                gap: 0.5rem;
+                font-size: 0.7rem;
+            }
+            .action-icons {
+                flex-wrap: wrap;
+            }
+            .action-icon {
+                flex: 1;
+                justify-content: center;
+            }
+            .report-box {
+                font-size: 0.7rem;
+            }
+        }
+        
+        @media (max-width: 550px) {
+            .container {
+                padding: 0 0.8rem;
+            }
+            .video-title {
+                padding: 0.8rem 1rem;
+            }
+            .video-title h2 {
+                font-size: 0.9rem;
+            }
+            .episode-item {
+                gap: 0.8rem;
+            }
+            .episode-thumb {
+                width: 40px;
+                height: 40px;
+            }
+            .episode-info h4 {
+                font-size: 0.75rem;
+            }
+            .episode-info p {
+                font-size: 0.6rem;
+            }
+            .modal-content {
+                padding: 1rem;
+            }
+        }
+        
+        /* Landscape mode */
+        @media (max-width: 900px) and (orientation: landscape) {
+            .video-player-container {
+                min-height: 45vh;
+            }
+            .external-player-container iframe {
+                height: 45vh;
+            }
+            .bottom-nav {
+                padding: 0.3rem 1rem;
+            }
+            .bottom-nav-item i {
+                font-size: 1rem;
+            }
+            .bottom-nav-item {
+                font-size: 0.6rem;
             }
         }
     </style>
@@ -748,9 +997,56 @@ $isLoggedIn = isset($_SESSION['user_id']);
                 <i class="fas fa-heart"></i> Watchlist
                 <span class="watchlist-badge" id="watchlistBadge">0</span>
             </a>
+            <?php if($isLoggedIn && $userData): ?>
+                <a href="../profile.php" class="profile-btn">
+                    <?php if(!empty($userData['profile_image'])): ?>
+                        <img src="<?php echo htmlspecialchars($userData['profile_image']); ?>" class="profile-img" alt="Profile">
+                    <?php else: ?>
+                        <i class="fas fa-user-circle"></i>
+                    <?php endif; ?>
+                    Profile
+                </a>
+            <?php endif; ?>
             <a href="../index.php" class="home-btn"><i class="fas fa-home"></i> Home</a>
         </div>
+        <button class="mobile-menu-toggle" id="mobileMenuToggle">
+            <i class="fas fa-bars"></i> Menu
+        </button>
     </div>
+</div>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+<div class="mobile-menu" id="mobileMenu">
+    <div class="close-menu" id="closeMobileMenu"><i class="fas fa-times"></i></div>
+    <button class="theme-toggle" id="mobileThemeToggle"><i class="fas fa-moon"></i> Moonlight</button>
+    <a href="../watchlist.php" class="watchlist-btn"><i class="fas fa-heart"></i> Watchlist</a>
+    <?php if($isLoggedIn && $userData): ?>
+        <a href="../profile.php" class="profile-btn"><i class="fas fa-user-circle"></i> Profile</a>
+    <?php else: ?>
+        <a href="../login.php" class="sign-btn"><i class="fas fa-sign-in-alt"></i> Sign In</a>
+    <?php endif; ?>
+    <a href="../index.php" class="home-btn"><i class="fas fa-home"></i> Home</a>
+</div>
+
+<!-- Bottom Navigation - Mobile App-like -->
+<div class="bottom-nav">
+    <a href="../index.php" class="bottom-nav-item">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </a>
+    <a href="../watchlist.php" class="bottom-nav-item">
+        <i class="fas fa-heart"></i>
+        <span>Watchlist</span>
+    </a>
+    <a href="../community.php" class="bottom-nav-item">
+        <i class="fas fa-users"></i>
+        <span>Community</span>
+    </a>
+    <a href="../profile.php" class="bottom-nav-item">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+    </a>
 </div>
 
 <main class="container">
@@ -774,7 +1070,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
                     <?php if ($video_source_type === 'external' && !empty($video_url)): ?>
                         <div class="external-player-container">
                             <div class="external-warning">
-                               
+                                <i class="fas fa-external-link-alt"></i> External Source
                             </div>
                             <iframe 
                                 id="externalIframe"
@@ -920,14 +1216,13 @@ $isLoggedIn = isset($_SESSION['user_id']);
         </div>
     </div>
 
-    <!-- ADS SECTION - Integrated with your ad scripts -->
+    <!-- ADS SECTION -->
     <div class="ads-section">
         <div class="ads-header">
             <span><i class="fas fa-ad"></i> SPONSORED CONTENT</span>
         </div>
         <div class="ads-container">
             <div class="ads-placeholder">
-                <!-- Banner Ad Script -->
                 <script async="async" data-cfasync="false" src="https://pl28995557.profitablecpmratenetwork.com/379bb71c48e2f82564f04aa93cc56612/invoke.js"></script>
                 <div id="container-379bb71c48e2f82564f04aa93cc56612"></div>
             </div>
@@ -943,7 +1238,7 @@ $isLoggedIn = isset($_SESSION['user_id']);
             <button onclick="closeShareModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-light);">&times;</button>
         </div>
         <div style="display: flex; gap: 0.5rem; margin: 1rem 0;">
-            <input type="text" id="shareUrl" value="<?php echo 'http://' . $_SERVER['HTTP_HOST'] . '/watch.php?id=' . $movie_id; ?>" readonly style="flex:1; padding: 0.7rem; border-radius: 30px; background: var(--surface-elevated); border: 1px solid var(--border-dim); color: var(--text-light);">
+            <input type="text" id="shareUrl" value="<?php echo 'http://' . $_SERVER['HTTP_HOST'] . '/watch/watch.php?id=' . $movie_id; ?>" readonly style="flex:1; padding: 0.7rem; border-radius: 30px; background: var(--surface-elevated); border: 1px solid var(--border-dim); color: var(--text-light);">
             <button onclick="copyShareLink()" style="padding: 0.7rem 1.5rem; background: var(--primary-glow); border: none; border-radius: 30px; cursor: pointer;">Copy</button>
         </div>
         <div style="display: flex; gap: 1rem; justify-content: center;">
@@ -960,7 +1255,6 @@ $isLoggedIn = isset($_SESSION['user_id']);
             <a href="../index.php">Home</a>
             <a href="../terms.php">Terms of Service</a>
             <a href="../privacy.php">Privacy Policy</a>
-            
         </div>
         <p>© 2026 LunarMovie — Free cinema for everyone. No subscriptions, no hidden fees.</p>
     </div>
@@ -971,6 +1265,34 @@ $isLoggedIn = isset($_SESSION['user_id']);
 
 <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
 <script>
+    // Mobile Menu Functionality
+    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+    const closeMobileMenu = document.getElementById('closeMobileMenu');
+    
+    function openMobileMenu() {
+        mobileMenu.classList.add('active');
+        mobileMenuOverlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    
+    function closeMobileMenuFunc() {
+        mobileMenu.classList.remove('active');
+        mobileMenuOverlay.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+    
+    if (mobileMenuToggle) {
+        mobileMenuToggle.addEventListener('click', openMobileMenu);
+    }
+    if (closeMobileMenu) {
+        closeMobileMenu.addEventListener('click', closeMobileMenuFunc);
+    }
+    if (mobileMenuOverlay) {
+        mobileMenuOverlay.addEventListener('click', closeMobileMenuFunc);
+    }
+    
     // Video player reference
     let player = null;
     const episodesData = <?php echo json_encode($episodes); ?>;
@@ -1220,19 +1542,22 @@ $isLoggedIn = isset($_SESSION['user_id']);
     
     // Theme toggle
     const themeToggle = document.getElementById('themeToggle');
-    if (themeToggle) {
-        themeToggle.addEventListener('click', () => {
-            document.body.classList.toggle('light-theme');
-            const icon = themeToggle.querySelector('i');
-            if(document.body.classList.contains('light-theme')) {
-                icon.className = 'fas fa-sun';
-                themeToggle.innerHTML = '<i class="fas fa-sun"></i> Lunar Light';
-            } else {
-                icon.className = 'fas fa-moon';
-                themeToggle.innerHTML = '<i class="fas fa-moon"></i> Moonlight';
-            }
-        });
+    const mobileThemeToggle = document.getElementById('mobileThemeToggle');
+    
+    function toggleTheme() {
+        document.body.classList.toggle('light-theme');
+        const icon = themeToggle?.querySelector('i');
+        if(document.body.classList.contains('light-theme')) {
+            if(themeToggle) themeToggle.innerHTML = '<i class="fas fa-sun"></i> Lunar Light';
+            if(mobileThemeToggle) mobileThemeToggle.innerHTML = '<i class="fas fa-sun"></i> Lunar Light';
+        } else {
+            if(themeToggle) themeToggle.innerHTML = '<i class="fas fa-moon"></i> Moonlight';
+            if(mobileThemeToggle) mobileThemeToggle.innerHTML = '<i class="fas fa-moon"></i> Moonlight';
+        }
     }
+    
+    if (themeToggle) themeToggle.addEventListener('click', toggleTheme);
+    if (mobileThemeToggle) mobileThemeToggle.addEventListener('click', toggleTheme);
     
     // Close modal on outside click
     window.addEventListener('click', (e) => {

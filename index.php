@@ -1,4 +1,3 @@
-
 <?php
 // config/database.php - Database configuration
 $host = 'localhost:3307';
@@ -216,7 +215,12 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LunarMovie">
+    <meta name="theme-color" content="#0a0c12">
+    <meta name="format-detection" content="telephone=no">
     
     <!-- ========== SEO BOOSTER MODULE - META TAGS ========== -->
     <title><?php echo htmlspecialchars($pageTitle); ?></title>
@@ -250,11 +254,7 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
     <!-- Additional SEO Meta Tags -->
     <meta name="geo.region" content="US">
     <meta name="geo.placename" content="Global">
-    <meta name="theme-color" content="#0a0c12">
     <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="LunarMovie">
     
     <!-- Schema.org JSON-LD Markup -->
     <script type="application/ld+json">
@@ -304,6 +304,7 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .loading-screen {
@@ -382,6 +383,8 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             --success: #10b981;
             --warning: #f59e0b;
             --danger: #ef4444;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-top: env(safe-area-inset-top, 0px);
         }
         body.light-theme {
             --bg-dark: #fef5e8;
@@ -762,6 +765,82 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
         .carousel-btn.left { left: 24px; }
         .carousel-btn.right { right: 24px; }
 
+        /* Horizontal Scroll Sections - ONLY FOR MOBILE */
+        .hor-scroll-section {
+            margin: 2rem 0;
+        }
+        .hor-scroll-container {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            padding-bottom: 0.5rem;
+        }
+        .hor-scroll-container::-webkit-scrollbar {
+            height: 4px;
+        }
+        .hor-scroll-container::-webkit-scrollbar-track {
+            background: var(--border-dim);
+            border-radius: 10px;
+        }
+        .hor-scroll-container::-webkit-scrollbar-thumb {
+            background: var(--primary-glow);
+            border-radius: 10px;
+        }
+        .hor-movie-card {
+            flex: 0 0 160px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: all 0.3s;
+            border: 1px solid rgba(192,185,255,0.2);
+            cursor: pointer;
+        }
+        .hor-movie-card:active {
+            transform: scale(0.98);
+        }
+        .hor-movie-poster {
+            aspect-ratio: 2/3;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        .hor-movie-info {
+            padding: 0.8rem;
+        }
+        .hor-movie-title {
+            font-weight: 700;
+            font-size: 0.8rem;
+            font-family: 'Playfair Display', serif;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .hor-movie-details {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .scroll-arrow {
+            display: none;
+            gap: 0.5rem;
+        }
+        .scroll-arrow button {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-dim);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: 0.2s;
+        }
+
         .section-header {
             display: flex;
             justify-content: space-between;
@@ -779,6 +858,8 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             color: transparent;
             letter-spacing: -0.3px;
         }
+        
+        /* Desktop Grid - 6 columns as original */
         .movie-grid {
             display: grid;
             grid-template-columns: repeat(6, 1fr);
@@ -993,6 +1074,30 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             color: var(--primary-glow);
         }
         
+        /* Ad specific styles */
+        .ad-container {
+            margin: 2rem 0;
+            text-align: center;
+            overflow: hidden;
+        }
+        .ad-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .banner-728x90 {
+          
+            height: auto;
+            min-height: 90px;
+           
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+        
         .pagination {
             display: flex;
             justify-content: center;
@@ -1027,8 +1132,10 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
         .modal {
             display: none;
             position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             background: rgba(0,0,0,0.92);
             align-items: center;
             justify-content: center;
@@ -1121,18 +1228,21 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             margin-top: 5rem;
             padding: 3rem 0 2rem;
             border-top: 1px solid rgba(192,185,255,0.2);
+            text-align: center;
         }
         .footer-content {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
             gap: 2rem;
             margin-bottom: 2rem;
+            text-align: left;
         }
         .footer-logo {
             display: flex;
             align-items: center;
             gap: 12px;
             margin-bottom: 1rem;
+            justify-content: center;
         }
         .footer-logo img {
             width: 45px;
@@ -1154,6 +1264,7 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             display: flex;
             gap: 1rem;
             margin-top: 1rem;
+            justify-content: center;
         }
         .social-links a {
             color: var(--text-muted);
@@ -1185,27 +1296,241 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             box-shadow: 0 10px 25px rgba(0,0,0,0.3);
             color: var(--text-light);
         }
+        
+        /* Mobile Menu - positioned top right */
+        .mobile-menu-toggle {
+            display: none;
+            background: rgba(192,185,255,0.15);
+            border: 1px solid rgba(192,185,255,0.3);
+            border-radius: 40px;
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 80%;
+            max-width: 320px;
+            height: 100%;
+            background: var(--surface);
+            z-index: 200;
+            padding: 2rem 1.5rem;
+            box-shadow: -5px 0 30px rgba(0,0,0,0.5);
+            transition: right 0.3s ease;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+        .mobile-menu.active {
+            right: 0;
+            display: flex;
+        }
+        .mobile-menu-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 199;
+        }
+        .mobile-menu-overlay.active {
+            display: block;
+        }
+        .mobile-menu .close-menu {
+            align-self: flex-end;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+        .mobile-menu a, .mobile-menu button {
+            width: 100%;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        /* Bottom Navigation - Mobile Only - search bar placed in middle */
+        .bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 12, 18, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(192,185,255,0.2);
+            padding: 0.6rem 1rem;
+            padding-bottom: calc(0.6rem + var(--safe-bottom));
+            z-index: 98;
+            justify-content: space-around;
+        }
+        .bottom-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.7rem;
+            transition: color 0.2s;
+            padding: 4px 12px;
+            border-radius: 30px;
+        }
+        .bottom-nav-item i {
+            font-size: 1.3rem;
+        }
+        .bottom-nav-item.active {
+            color: var(--primary-glow);
+        }
+        /* Search bar in bottom nav - centered */
+        .bottom-nav-search {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            max-width: 180px;
+        }
+        .bottom-nav-search .mobile-search-input {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            border-radius: 30px;
+            padding: 8px 15px;
+            width: 100%;
+            color: var(--text-light);
+            font-size: 0.8rem;
+        }
+        .bottom-nav-search .mobile-search-input::placeholder {
+            color: var(--text-muted);
+        }
+        
+        .seo-helper {
+            display: none;
+        }
+
+        /* ========== RESPONSIVE BREAKPOINTS ========== */
+        /* Keep desktop design exactly as original until 1300px */
         @media (max-width: 1300px) {
             .movie-grid { grid-template-columns: repeat(5, 1fr); }
         }
         @media (max-width: 1100px) {
             .movie-grid { grid-template-columns: repeat(4, 1fr); }
         }
+        
+        /* Tablet/Mobile changes */
         @media (max-width: 900px) {
-            .movie-grid { grid-template-columns: repeat(3, 1fr); }
             .container { padding: 0 1rem; }
+            .movie-grid { grid-template-columns: repeat(3, 1fr); gap: 1rem; }
             .slide h3 { font-size: 1.6rem; }
             .carousel-btn { width: 40px; height: 40px; font-size: 1.2rem; }
-        }
-        @media (max-width: 680px) {
-            .movie-grid { grid-template-columns: repeat(2, 1fr); }
+            .carousel-btn.left { left: 12px; }
+            .carousel-btn.right { right: 12px; }
+            .section-header h2 { font-size: 1.5rem; }
+            
+            /* Hide desktop action buttons, show menu toggle at top right */
+            .action-buttons .community-btn,
+            .action-buttons .request-btn,
+            .action-buttons .profile-btn,
+            .action-buttons .watchlist-btn,
+            .action-buttons .dashboard-btn,
+            .action-buttons .sign-btn,
+            .action-buttons .reg-btn,
+            .action-buttons .logout-btn {
+                display: none;
+            }
+            .mobile-menu-toggle {
+                display: block;
+            }
+            .bottom-nav {
+                display: flex;
+            }
+            main {
+                margin-bottom: 70px;
+            }
+            .footer {
+                margin-bottom: 0;
+            }
+            
+            /* Show scroll arrows on mobile for featured sections */
+            .scroll-arrow {
+                display: flex;
+            }
+            
+            /* Make banner bigger on mobile */
+            .movie-slider {
+                max-height: 400px;
+                border-radius: 20px;
+            }
+            
+            /* Hide desktop search bar on mobile, show in bottom nav */
+            .search-bar {
+                display: none;
+            }
         }
         
-        /* SEO Helper - Hidden sitemap link for crawlers */
-        .seo-helper {
-            display: none;
+        @media (max-width: 768px) {
+            .movie-grid { grid-template-columns: repeat(3, 1fr); gap: 0.8rem; }
+            .logo-text { font-size: 1.3rem; }
+            .logo-img { width: 40px; height: 40px; }
+            .nav-flex { flex-direction: row; gap: 0.8rem; }
+            .movie-slider { max-height: 320px; }
+            .slide h3 { font-size: 1.2rem; }
+            .slide p { font-size: 0.75rem; display: none; }
+            .slide-overlay { padding: 1rem; }
+            .carousel-btn { width: 32px; height: 32px; font-size: 0.9rem; }
+            .hor-movie-card { flex: 0 0 140px; }
+        }
+        
+        @media (max-width: 550px) {
+            .movie-grid { grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+            .movie-title { font-size: 0.75rem; }
+            .movie-info { padding: 0.5rem; }
+            .movie-details { font-size: 0.6rem; }
+            .heart-icon { width: 28px; height: 28px; bottom: 8px; right: 8px; }
+            .heart-icon i { font-size: 0.8rem; }
+            .section-header h2 { font-size: 1.2rem; }
+            .feedback-section { padding: 1rem; }
+            .feedback-header h3 { font-size: 1.3rem; }
+            .donation-section { padding: 1.2rem; }
+            .donate-btn { padding: 8px 16px; font-size: 0.8rem; }
+            .movie-slider { max-height: 240px; }
+            .slide h3 { font-size: 1rem; }
+            .slide-stats { font-size: 0.65rem; }
+            .carousel-btn { width: 28px; height: 28px; font-size: 0.7rem; }
+            .hor-movie-card { flex: 0 0 120px; }
+            .hor-movie-title { font-size: 0.7rem; }
+        }
+        
+        /* Landscape mode */
+        @media (max-width: 900px) and (orientation: landscape) {
+            .movie-slider { max-height: 280px; }
+            .slide h3 { font-size: 1rem; }
+            .slide p { display: none; }
+            .bottom-nav { padding: 0.3rem 1rem; }
+            .bottom-nav-item i { font-size: 1rem; }
+            .bottom-nav-item { font-size: 0.6rem; }
         }
     </style>
+    
+    <!-- ========== SOCIALBAR AD SCRIPT ========== -->
+    <script src="https://pl28995558.profitablecpmratenetwork.com/e6/7f/1a/e67f1a5731dd558b25a7e7cdb3afe9c7.js"></script>
+    
+    <!-- ========== BANNER 728x90 AD SCRIPT ========== -->
+    <script>
+        atOptions = {
+            'key' : '4c5a9a444533e0b11f402140c54ab196',
+            'format' : 'iframe',
+            'height' : 90,
+            'width' : 728,
+            'params' : {}
+        };
+    </script>
+    <script src="https://www.highperformanceformat.com/4c5a9a444533e0b11f402140c54ab196/invoke.js"></script>
 </head>
 <body>
 <div class="loading-screen" id="loadingScreen">
@@ -1291,10 +1616,51 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
                 <a href="register.php" class="reg-btn"><i class="fas fa-heart"></i> Register</a>
             <?php endif; ?>
         </div>
+        <button class="mobile-menu-toggle" id="mobileMenuToggle">
+            <i class="fas fa-bars"></i> Menu
+        </button>
     </div>
 </div>
 
+<!-- Mobile Menu -->
+<div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+<div class="mobile-menu" id="mobileMenu">
+    <div class="close-menu" id="closeMobileMenu"><i class="fas fa-times"></i></div>
+    <a href="community.php" class="community-btn"><i class="fas fa-users"></i> Community</a>
+    <button class="request-btn" id="mobileRequestBtn"><i class="fas fa-feather-alt"></i> Request</button>
+    <?php if($isLoggedIn): ?>
+        <?php if($isAdmin): ?>
+            <a href="admin/dashboard.php" class="dashboard-btn"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a href="logout.php" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        <?php else: ?>
+            <a href="watchlist.php" class="watchlist-btn"><i class="fas fa-heart"></i> Watchlist</a>
+            <a href="profile.php" class="profile-btn"><i class="fas fa-user-circle"></i> Profile</a>
+            <a href="logout.php" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        <?php endif; ?>
+    <?php else: ?>
+        <a href="login.php" class="sign-btn"><i class="fas fa-user-astronaut"></i> Sign In</a>
+        <a href="register.php" class="reg-btn"><i class="fas fa-heart"></i> Register</a>
+    <?php endif; ?>
+</div>
+
 <main class="container">
+   
+    <!-- ========== BANNER 728x90 AD (Top after placeholder) ========== -->
+    <div class="ad-container">
+        <div class="ad-label">Advertisement</div>
+        <div class="banner-728x90">
+            <script>
+                atOptions = {
+                    'key' : '4c5a9a444533e0b11f402140c54ab196',
+                    'format' : 'iframe',
+                    'height' : 90,
+                    'width' : 728,
+                    'params' : {}
+                };
+            </script>
+            <script src="https://www.highperformanceformat.com/4c5a9a444533e0b11f402140c54ab196/invoke.js"></script>
+        </div>
+    </div>
    
     <!-- Hero Banner Carousel -->
     <?php if (!empty($banners)): ?>
@@ -1334,120 +1700,144 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
     </div>
     <?php endif; ?>
 
-    <!-- Featured Section -->
+    <!-- Featured Section - Horizontal Scroll on Mobile -->
     <?php if (!empty($featuredMovies['featured'])): ?>
-    <div class="section-header">
-        <h2><i class="fas fa-star"></i> <?php echo htmlspecialchars($homepageSettings['featured_title'] ?? 'Featured Movies'); ?></h2>
-    </div>
-    <div class="movie-grid" id="featuredGrid">
-        <?php foreach(array_slice($featuredMovies['featured'], 0, 6) as $movie): ?>
-        <div class="movie-card" data-id="<?php echo $movie['id']; ?>">
-            <div class="movie-poster" style="background-image: url('<?php echo htmlspecialchars($movie['poster'] ?? $movie['thumbnail'] ?? 'https://placehold.co/300x450/1a1f2a/c0b9ff?text=No+Poster'); ?>'); background-size:cover;">
-                <div class="heart-icon" data-id="<?php echo $movie['id']; ?>">
-                    <i class="far fa-heart"></i>
-                </div>
-            </div>
-            <div class="movie-info">
-                <div class="movie-title"><?php echo htmlspecialchars($movie['title']); ?></div>
-                <div class="movie-details">
-                    <?php if($movie['rating']): ?>
-                    <span class="movie-rating">
-                        <i class="fas fa-star"></i> <?php echo $movie['rating']; ?>/10
-                    </span>
-                    <?php endif; ?>
-                    <span><i class="fas fa-eye"></i> <?php echo number_format($movie['views']); ?></span>
-                </div>
+    <div class="hor-scroll-section">
+        <div class="section-header">
+            <h2><i class="fas fa-star"></i> <?php echo htmlspecialchars($homepageSettings['featured_title'] ?? 'Featured Movies'); ?></h2>
+            <div class="scroll-arrow">
+                <button class="scroll-left" data-target="featuredScroll"><i class="fas fa-chevron-left"></i></button>
+                <button class="scroll-right" data-target="featuredScroll"><i class="fas fa-chevron-right"></i></button>
             </div>
         </div>
-        <?php endforeach; ?>
+        <div class="hor-scroll-container" id="featuredScroll">
+            <?php foreach($featuredMovies['featured'] as $movie): ?>
+            <div class="hor-movie-card" data-id="<?php echo $movie['id']; ?>">
+                <div class="hor-movie-poster" style="background-image: url('<?php echo htmlspecialchars($movie['poster'] ?? $movie['thumbnail'] ?? 'https://placehold.co/300x450/1a1f2a/c0b9ff?text=No+Poster'); ?>'); background-size:cover;">
+                    <div class="heart-icon" data-id="<?php echo $movie['id']; ?>">
+                        <i class="far fa-heart"></i>
+                    </div>
+                </div>
+                <div class="hor-movie-info">
+                    <div class="hor-movie-title"><?php echo htmlspecialchars($movie['title']); ?></div>
+                    <div class="hor-movie-details">
+                        <?php if($movie['rating']): ?>
+                        <span class="movie-rating">
+                            <i class="fas fa-star"></i> <?php echo $movie['rating']; ?>
+                        </span>
+                        <?php endif; ?>
+                        <span><i class="fas fa-eye"></i> <?php echo number_format($movie['views']); ?></span>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
     </div>
     <?php endif; ?>
 
-    <!-- Popular Section -->
+    <!-- Popular Section - Horizontal Scroll on Mobile -->
     <?php if (!empty($featuredMovies['popular'])): ?>
-    <div class="section-header">
-        <h2><i class="fas fa-fire"></i> <?php echo htmlspecialchars($homepageSettings['popular_title'] ?? 'Popular Now'); ?></h2>
-    </div>
-    <div class="movie-grid" id="popularGrid">
-        <?php foreach(array_slice($featuredMovies['popular'], 0, 6) as $movie): ?>
-        <div class="movie-card" data-id="<?php echo $movie['id']; ?>">
-            <div class="movie-poster" style="background-image: url('<?php echo htmlspecialchars($movie['poster'] ?? $movie['thumbnail'] ?? 'https://placehold.co/300x450/1a1f2a/c0b9ff?text=No+Poster'); ?>'); background-size:cover;">
-                <div class="heart-icon" data-id="<?php echo $movie['id']; ?>">
-                    <i class="far fa-heart"></i>
-                </div>
-            </div>
-            <div class="movie-info">
-                <div class="movie-title"><?php echo htmlspecialchars($movie['title']); ?></div>
-                <div class="movie-details">
-                    <?php if($movie['rating']): ?>
-                    <span class="movie-rating">
-                        <i class="fas fa-star"></i> <?php echo $movie['rating']; ?>/10
-                    </span>
-                    <?php endif; ?>
-                </div>
+    <div class="hor-scroll-section">
+        <div class="section-header">
+            <h2><i class="fas fa-fire"></i> <?php echo htmlspecialchars($homepageSettings['popular_title'] ?? 'Popular Now'); ?></h2>
+            <div class="scroll-arrow">
+                <button class="scroll-left" data-target="popularScroll"><i class="fas fa-chevron-left"></i></button>
+                <button class="scroll-right" data-target="popularScroll"><i class="fas fa-chevron-right"></i></button>
             </div>
         </div>
-        <?php endforeach; ?>
+        <div class="hor-scroll-container" id="popularScroll">
+            <?php foreach($featuredMovies['popular'] as $movie): ?>
+            <div class="hor-movie-card" data-id="<?php echo $movie['id']; ?>">
+                <div class="hor-movie-poster" style="background-image: url('<?php echo htmlspecialchars($movie['poster'] ?? $movie['thumbnail'] ?? 'https://placehold.co/300x450/1a1f2a/c0b9ff?text=No+Poster'); ?>'); background-size:cover;">
+                    <div class="heart-icon" data-id="<?php echo $movie['id']; ?>">
+                        <i class="far fa-heart"></i>
+                    </div>
+                </div>
+                <div class="hor-movie-info">
+                    <div class="hor-movie-title"><?php echo htmlspecialchars($movie['title']); ?></div>
+                    <div class="hor-movie-details">
+                        <?php if($movie['rating']): ?>
+                        <span class="movie-rating">
+                            <i class="fas fa-star"></i> <?php echo $movie['rating']; ?>
+                        </span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
     </div>
     <?php endif; ?>
 
-    <!-- Trending Section -->
+    <!-- Trending Section - Horizontal Scroll on Mobile -->
     <?php if (!empty($featuredMovies['trending'])): ?>
-    <div class="section-header">
-        <h2><i class="fas fa-chart-line"></i> <?php echo htmlspecialchars($homepageSettings['trending_title'] ?? 'Trending Now'); ?></h2>
-    </div>
-    <div class="movie-grid" id="trendingGrid">
-        <?php foreach(array_slice($featuredMovies['trending'], 0, 6) as $movie): ?>
-        <div class="movie-card" data-id="<?php echo $movie['id']; ?>">
-            <div class="movie-poster" style="background-image: url('<?php echo htmlspecialchars($movie['poster'] ?? $movie['thumbnail'] ?? 'https://placehold.co/300x450/1a1f2a/c0b9ff?text=No+Poster'); ?>'); background-size:cover;">
-                <div class="heart-icon" data-id="<?php echo $movie['id']; ?>">
-                    <i class="far fa-heart"></i>
-                </div>
-            </div>
-            <div class="movie-info">
-                <div class="movie-title"><?php echo htmlspecialchars($movie['title']); ?></div>
-                <div class="movie-details">
-                    <?php if($movie['rating']): ?>
-                    <span class="movie-rating">
-                        <i class="fas fa-star"></i> <?php echo $movie['rating']; ?>/10
-                    </span>
-                    <?php endif; ?>
-                </div>
+    <div class="hor-scroll-section">
+        <div class="section-header">
+            <h2><i class="fas fa-chart-line"></i> <?php echo htmlspecialchars($homepageSettings['trending_title'] ?? 'Trending Now'); ?></h2>
+            <div class="scroll-arrow">
+                <button class="scroll-left" data-target="trendingScroll"><i class="fas fa-chevron-left"></i></button>
+                <button class="scroll-right" data-target="trendingScroll"><i class="fas fa-chevron-right"></i></button>
             </div>
         </div>
-        <?php endforeach; ?>
+        <div class="hor-scroll-container" id="trendingScroll">
+            <?php foreach($featuredMovies['trending'] as $movie): ?>
+            <div class="hor-movie-card" data-id="<?php echo $movie['id']; ?>">
+                <div class="hor-movie-poster" style="background-image: url('<?php echo htmlspecialchars($movie['poster'] ?? $movie['thumbnail'] ?? 'https://placehold.co/300x450/1a1f2a/c0b9ff?text=No+Poster'); ?>'); background-size:cover;">
+                    <div class="heart-icon" data-id="<?php echo $movie['id']; ?>">
+                        <i class="far fa-heart"></i>
+                    </div>
+                </div>
+                <div class="hor-movie-info">
+                    <div class="hor-movie-title"><?php echo htmlspecialchars($movie['title']); ?></div>
+                    <div class="hor-movie-details">
+                        <?php if($movie['rating']): ?>
+                        <span class="movie-rating">
+                            <i class="fas fa-star"></i> <?php echo $movie['rating']; ?>
+                        </span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
     </div>
     <?php endif; ?>
 
-    <!-- Recommended Section -->
+    <!-- Recommended Section - Horizontal Scroll on Mobile -->
     <?php if (!empty($featuredMovies['recommended'])): ?>
-    <div class="section-header">
-        <h2><i class="fas fa-thumbs-up"></i> <?php echo htmlspecialchars($homepageSettings['recommended_title'] ?? 'Recommended For You'); ?></h2>
-    </div>
-    <div class="movie-grid" id="recommendedGrid">
-        <?php foreach(array_slice($featuredMovies['recommended'], 0, 6) as $movie): ?>
-        <div class="movie-card" data-id="<?php echo $movie['id']; ?>">
-            <div class="movie-poster" style="background-image: url('<?php echo htmlspecialchars($movie['poster'] ?? $movie['thumbnail'] ?? 'https://placehold.co/300x450/1a1f2a/c0b9ff?text=No+Poster'); ?>'); background-size:cover;">
-                <div class="heart-icon" data-id="<?php echo $movie['id']; ?>">
-                    <i class="far fa-heart"></i>
-                </div>
-            </div>
-            <div class="movie-info">
-                <div class="movie-title"><?php echo htmlspecialchars($movie['title']); ?></div>
-                <div class="movie-details">
-                    <?php if($movie['rating']): ?>
-                    <span class="movie-rating">
-                        <i class="fas fa-star"></i> <?php echo $movie['rating']; ?>/10
-                    </span>
-                    <?php endif; ?>
-                </div>
+    <div class="hor-scroll-section">
+        <div class="section-header">
+            <h2><i class="fas fa-thumbs-up"></i> <?php echo htmlspecialchars($homepageSettings['recommended_title'] ?? 'Recommended For You'); ?></h2>
+            <div class="scroll-arrow">
+                <button class="scroll-left" data-target="recommendedScroll"><i class="fas fa-chevron-left"></i></button>
+                <button class="scroll-right" data-target="recommendedScroll"><i class="fas fa-chevron-right"></i></button>
             </div>
         </div>
-        <?php endforeach; ?>
+        <div class="hor-scroll-container" id="recommendedScroll">
+            <?php foreach($featuredMovies['recommended'] as $movie): ?>
+            <div class="hor-movie-card" data-id="<?php echo $movie['id']; ?>">
+                <div class="hor-movie-poster" style="background-image: url('<?php echo htmlspecialchars($movie['poster'] ?? $movie['thumbnail'] ?? 'https://placehold.co/300x450/1a1f2a/c0b9ff?text=No+Poster'); ?>'); background-size:cover;">
+                    <div class="heart-icon" data-id="<?php echo $movie['id']; ?>">
+                        <i class="far fa-heart"></i>
+                    </div>
+                </div>
+                <div class="hor-movie-info">
+                    <div class="hor-movie-title"><?php echo htmlspecialchars($movie['title']); ?></div>
+                    <div class="hor-movie-details">
+                        <?php if($movie['rating']): ?>
+                        <span class="movie-rating">
+                            <i class="fas fa-star"></i> <?php echo $movie['rating']; ?>
+                        </span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
     </div>
     <?php endif; ?>
 
-    <!-- All Movies Section -->
+    <!-- All Movies Section - 3x5 Grid with pagination -->
     <div class="section-header">
         <h2><i class="fas fa-film"></i> All Movies</h2>
         <span style="font-size:0.85rem; background: var(--surface-elevated); padding:4px 16px; border-radius:40px;" id="resultCount"></span>
@@ -1511,7 +1901,24 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
         <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem;">Every donation helps us grow and provide more free movies!</p>
     </div>
     
-    <!-- Ads Placeholder -->
+    <!-- ========== BANNER 728x90 AD (Bottom after placeholder) ========== -->
+    <div class="ad-container">
+        <div class="ad-label">Advertisement</div>
+        <div class="banner-728x90">
+            <script>
+                atOptions = {
+                    'key' : '4c5a9a444533e0b11f402140c54ab196',
+                    'format' : 'iframe',
+                    'height' : 90,
+                    'width' : 728,
+                    'params' : {}
+                };
+            </script>
+            <script src="https://www.highperformanceformat.com/4c5a9a444533e0b11f402140c54ab196/invoke.js"></script>
+        </div>
+    </div>
+    
+    <!-- Original Ads Placeholder (kept for compatibility) -->
     <div class="ads-placeholder">
         <script async="async" data-cfasync="false" src="https://pl28995557.profitablecpmratenetwork.com/379bb71c48e2f82564f04aa93cc56612/invoke.js"></script>
         <div id="container-379bb71c48e2f82564f04aa93cc56612"></div>
@@ -1519,11 +1926,34 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
     </div>
 </main>
 
+<!-- Bottom Navigation Bar - Mobile App-like with search bar centered -->
+<div class="bottom-nav">
+    <a href="index.php" class="bottom-nav-item active">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </a>
+    <a href="watchlist.php" class="bottom-nav-item">
+        <i class="fas fa-heart"></i>
+        <span>Watchlist</span>
+    </a>
+    <div class="bottom-nav-search">
+        <input type="text" id="mobileSearchInput" class="mobile-search-input" placeholder="Search movies...">
+    </div>
+    <a href="community.php" class="bottom-nav-item">
+        <i class="fas fa-users"></i>
+        <span>Community</span>
+    </a>
+    <a href="profile.php" class="bottom-nav-item">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+    </a>
+</div>
+
 <footer class="footer">
     <div class="container">
-        <div class="footer-content">
-            <div class="footer-section">
-                <div class="footer-logo">
+        <div class="footer-content" style="text-align: center; justify-content: center;">
+            <div class="footer-section" style="text-align: center;">
+                <div class="footer-logo" style="justify-content: center;">
                     <?php if (!empty($homepageSettings['site_logo'])): ?>
                     <img src="<?php echo htmlspecialchars($homepageSettings['site_logo']); ?>" alt="LunarMovie">
                     <?php else: ?>
@@ -1533,28 +1963,6 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
                 </div>
                 <p><?php echo htmlspecialchars($homepageSettings['footer_text'] ?? '© 2026 LunarMovie. All rights reserved.'); ?></p>
                 <p style="margin-top: 1rem; font-size: 0.8rem;">Disclaimer: All videos, images, and other media on LunarMovie are sourced from the Internet, and all copyrights belong to their respective owners.</p>
-            </div>
-            <div class="footer-section">
-                <h3>Quick Links</h3>
-                <p><a href="index.php" style="color: var(--text-muted); text-decoration: none;">All Movies</a></p>
-                <p><a href="watchlist.php" style="color: var(--text-muted); text-decoration: none;">My Watchlist</a></p>
-                <p><a href="community.php" style="color: var(--text-muted); text-decoration: none;">Community Hub</a></p>
-                <p><a href="#" id="footerRequestBtn" style="color: var(--text-muted); text-decoration: none;">Request Movie</a></p>
-                <p><a href="#" id="footerFeedbackBtn2" style="color: var(--text-muted); text-decoration: none;">Leave Feedback</a></p>
-                <br>
-                <p><a href="terms.php" style="color: var(--text-muted); text-decoration: none;">Terms of Service</a></p>
-                <p><a href="privacy.php" style="color: var(--text-muted); text-decoration: none;">Privacy Policy</a></p>
-            </div>
-            <div class="footer-section">
-                <h3>Connect With Us</h3>
-                <div class="social-links">
-                    <a href="#" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
-                    <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
-                    <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-                    <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-                    <a href="#" aria-label="Discord"><i class="fab fa-discord"></i></a>
-                </div>
-                <p style="margin-top: 1rem;">Email: support@lunarmovie.com</p>
             </div>
         </div>
         <div class="footer-bottom">
@@ -1570,7 +1978,7 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
         <input type="text" id="dramaTitle" placeholder="Movie/Series title *">
         <textarea rows="3" id="dramaDesc" placeholder="Why should we add this? (optional)"></textarea>
         <button id="submitRequestBtn" style="background:linear-gradient(135deg,#c0b9ff,#a89eff); border:none; padding:12px; border-radius:40px; width:100%; font-weight:bold;">Send Free Request 🌙</button>
-        <button id="closeModalBtn" style="margin-top: 12px; background:transparent; border:1px solid var(--border-dim); width:100%; padding:10px; border-radius:40px; color:white;">Close</button>
+        <button id="closeModalBtn" style="margin-top: 12px; background:transparent; border:1px solid var(--border-dim); width:100%; padding:10px; border-radius:40px;">Close</button>
     </div>
 </div>
 
@@ -1588,7 +1996,7 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
         <input type="text" id="feedbackSubject" placeholder="Subject *">
         <textarea rows="4" id="feedbackMessage" placeholder="Your feedback helps us improve! *"></textarea>
         <button id="submitFeedbackBtn" style="background:linear-gradient(135deg,#c0b9ff,#a89eff); border:none; padding:12px; border-radius:40px; width:100%; font-weight:bold;">Submit Feedback 🌙</button>
-        <button id="closeFeedbackBtn" style="margin-top: 12px; background:transparent; border:1px solid var(--border-dim); width:100%; padding:10px; border-radius:40px; color:white;">Close</button>
+        <button id="closeFeedbackBtn" style="margin-top: 12px; background:transparent; border:1px solid var(--border-dim); width:100%; padding:10px; border-radius:40px;">Close</button>
     </div>
 </div>
 
@@ -1633,7 +2041,7 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             <button id="submitDonationBtn" style="background:linear-gradient(135deg,#c0b9ff,#a89eff); border:none; padding:12px; border-radius:40px; width:100%; font-weight:bold; margin-top: 20px;">Submit Donation</button>
         </div>
         
-        <button id="closeDonationBtn" style="margin-top: 12px; background:transparent; border:1px solid var(--border-dim); width:100%; padding:10px; border-radius:40px; color:white;">Close</button>
+        <button id="closeDonationBtn" style="margin-top: 12px; background:transparent; border:1px solid var(--border-dim); width:100%; padding:10px; border-radius:40px;">Close</button>
     </div>
 </div>
 
@@ -1665,7 +2073,6 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
     let currentDonationMethod = 'gcash';
     let receiptFile = null;
     
-    // Load watchlist from server
     async function loadWatchlist() {
         if (!currentUser) return [];
         try {
@@ -1745,7 +2152,7 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
     }
     
     let currentPage = 1;
-    const ITEMS_PER_PAGE = 18;
+    const ITEMS_PER_PAGE = 15; // 3x5 = 15 items per page
 
     window.addEventListener('load', async () => {
         setTimeout(() => {
@@ -1763,12 +2170,91 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
         renderMovies();
         initAllMovieCards();
         initDonationModal();
+        initMobileMenu();
+        initHorizontalScroll();
+        initMobileSearch();
     });
     
+    function initMobileSearch() {
+        const mobileSearchInput = document.getElementById('mobileSearchInput');
+        const desktopSearchInput = document.getElementById('searchInput');
+        
+        if (mobileSearchInput) {
+            mobileSearchInput.addEventListener('input', (e) => {
+                if (desktopSearchInput) {
+                    desktopSearchInput.value = e.target.value;
+                }
+                currentPage = 1;
+                renderMovies();
+            });
+        }
+        
+        if (desktopSearchInput) {
+            desktopSearchInput.addEventListener('input', (e) => {
+                if (mobileSearchInput) {
+                    mobileSearchInput.value = e.target.value;
+                }
+                currentPage = 1;
+                renderMovies();
+            });
+        }
+    }
+    
+    function initMobileMenu() {
+        const toggle = document.getElementById('mobileMenuToggle');
+        const menu = document.getElementById('mobileMenu');
+        const overlay = document.getElementById('mobileMenuOverlay');
+        const closeBtn = document.getElementById('closeMobileMenu');
+        
+        function openMenu() {
+            menu.classList.add('active');
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeMenu() {
+            menu.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        
+        if(toggle) toggle.addEventListener('click', openMenu);
+        if(closeBtn) closeBtn.addEventListener('click', closeMenu);
+        if(overlay) overlay.addEventListener('click', closeMenu);
+        
+        const mobileRequestBtn = document.getElementById('mobileRequestBtn');
+        if(mobileRequestBtn) {
+            mobileRequestBtn.addEventListener('click', () => {
+                closeMenu();
+                document.getElementById('requestModal').style.display = 'flex';
+            });
+        }
+    }
+    
+    function initHorizontalScroll() {
+        document.querySelectorAll('.scroll-left').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-target');
+                const container = document.getElementById(targetId);
+                if(container) {
+                    container.scrollBy({ left: -200, behavior: 'smooth' });
+                }
+            });
+        });
+        document.querySelectorAll('.scroll-right').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-target');
+                const container = document.getElementById(targetId);
+                if(container) {
+                    container.scrollBy({ left: 200, behavior: 'smooth' });
+                }
+            });
+        });
+    }
+    
     function initAllMovieCards() {
-        // For all movie cards in different sections
-        document.querySelectorAll('.movie-card').forEach(card => {
-            // Remove existing listeners to avoid duplicates
+        // For horizontal cards
+        document.querySelectorAll('.hor-movie-card').forEach(card => {
             const newCard = card.cloneNode(true);
             card.parentNode.replaceChild(newCard, card);
             
@@ -1785,11 +2271,34 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
                 if(savedMovies.includes(movieId)) {
                     heartIconElement.className = 'fas fa-heart';
                     heartIconElement.style.color = '#ff5e7e';
-                } else {
-                    heartIconElement.className = 'far fa-heart';
-                    heartIconElement.style.color = '#ffffffcc';
                 }
-                
+                heartIcon.addEventListener('click', async (e) => { 
+                    e.stopPropagation(); 
+                    await toggleSave(movieId);
+                    updateAllHeartIcons();
+                });
+            }
+        });
+        
+        // For grid cards
+        document.querySelectorAll('.movie-card').forEach(card => {
+            const newCard = card.cloneNode(true);
+            card.parentNode.replaceChild(newCard, card);
+            
+            newCard.addEventListener('click', (e) => { 
+                if(e.target.closest('.heart-icon')) return; 
+                const id = parseInt(newCard.getAttribute('data-id')); 
+                window.location.href = `watch/watch.php?id=${id}`;
+            });
+            
+            const heartIcon = newCard.querySelector('.heart-icon');
+            if(heartIcon) {
+                const movieId = parseInt(heartIcon.getAttribute('data-id'));
+                const heartIconElement = heartIcon.querySelector('i');
+                if(savedMovies.includes(movieId)) {
+                    heartIconElement.className = 'fas fa-heart';
+                    heartIconElement.style.color = '#ff5e7e';
+                }
                 heartIcon.addEventListener('click', async (e) => { 
                     e.stopPropagation(); 
                     await toggleSave(movieId);
@@ -1963,7 +2472,6 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
     });
     document.getElementById('closeFeedbackBtn').onclick = () => feedbackModal.style.display = 'none';
     
-    // Star rating for feedback
     const stars = document.querySelectorAll('#starRating i');
     stars.forEach(star => {
         star.addEventListener('click', () => {
@@ -2059,7 +2567,6 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
     function initDonationModal() {
         const donationModal = document.getElementById('donationModal');
         
-        // File upload preview
         const receiptUpload = document.getElementById('receiptUpload');
         const receiptPreview = document.getElementById('receiptPreview');
         
@@ -2081,7 +2588,6 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
             });
         }
         
-        // Open donation modal
         document.getElementById('paypalDonate').onclick = (e) => {
             e.preventDefault();
             currentDonationMethod = 'paypal';
@@ -2117,13 +2623,11 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
                 return;
             }
             
-            // For GCash, require receipt upload
             if(currentDonationMethod === 'gcash' && !receiptFile) {
                 alert("Please upload your GCash payment receipt.");
                 return;
             }
             
-            // Prepare FormData for file upload
             const formData = new FormData();
             formData.append('method', currentDonationMethod);
             formData.append('amount', amount);
@@ -2144,7 +2648,6 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
                 if (data.success) {
                     showToast(`Thank you for your donation of ₱${amount}! Our team will verify your payment. 🌙`);
                     donationModal.style.display = 'none';
-                    // Reset form
                     document.getElementById('donorName').value = '';
                     document.getElementById('donationAmount').value = '';
                     document.getElementById('donationMessage').value = '';
@@ -2161,7 +2664,6 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
         };
     }
     
-    // Copy functions
     function copyGCashNumber() {
         const number = document.getElementById('gcashNumber').innerText;
         navigator.clipboard.writeText(number);
@@ -2184,11 +2686,17 @@ if (isset($_GET['robots']) && $_GET['robots'] == 'txt') {
     document.getElementById('prevSlideBtn').addEventListener('click', prevSlide); 
     document.getElementById('nextSlideBtn').addEventListener('click', nextSlide);
     
-    // Search input listener
-    document.getElementById('searchInput').addEventListener('input', () => {
-        currentPage = 1;
-        renderMovies();
-    });
+    // Sync search inputs
+    const desktopSearch = document.getElementById('searchInput');
+    const mobileSearch = document.getElementById('mobileSearchInput');
+    if (desktopSearch && mobileSearch) {
+        desktopSearch.addEventListener('input', () => {
+            mobileSearch.value = desktopSearch.value;
+        });
+        mobileSearch.addEventListener('input', () => {
+            desktopSearch.value = mobileSearch.value;
+        });
+    }
 </script>
 </body>
 </html>
